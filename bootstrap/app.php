@@ -13,6 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render (dan platform PaaS lain) meneruskan trafik lewat reverse proxy
+        // internal yang mengirim header X-Forwarded-*. Tanpa mempercayai proxy
+        // tersebut Laravel mengira skema permintaan selalu http sehingga URL QR
+        // Code, tombol WhatsApp, dan tautan Shopee bisa ikut tertulis http.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'active_user' => EnsureUserIsActive::class,
         ]);

@@ -1,0 +1,45 @@
+# Berkas/direktori yang tidak perlu dikirim ke Docker build context.
+# Dibaca oleh `docker build` (Dockerfile di root proyek).
+
+# VCS & metadata repo
+.git
+.github
+.gitignore
+.gitattributes
+.editorconfig
+.styleci.yml
+
+# Konfigurasi lokal & rahasia (jangan pernah masuk image)
+.env
+.env.*
+.phpunit.result.cache
+
+# Dependensi & hasil build yang dibuat ulang di dalam image
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Berkas runtime / cache lokal
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+bootstrap/cache/*
+*.log
+
+# Database lokal
+database/*.sqlite
+database/*.sqlite-journal
+
+# Berkas pengujian & dokumentasi (tidak dibutuhkan saat runtime)
+tests
+phpunit.xml
+**/*.md
+
+# Editor / OS
+.idea
+.vscode
+**/.DS_Store
