@@ -94,6 +94,11 @@ RUN composer install \
 COPY . .
 COPY --from=assets /app/public/build ./public/build
 
+# Salin seluruh folder docker/ ke dalam image agar berkas pendukung seperti
+# ca.pem (CA ISRG Root X1 untuk TiDB Cloud) tersedia di /var/www/html/docker/.
+# Gunakan MYSQL_ATTR_SSL_CA=/var/www/html/docker/ca.pem bila penyedia butuh TLS.
+COPY docker/ ./docker/
+
 # Autoload produksi + manifest paket Laravel (bootstrap/cache/packages.php).
 RUN composer dump-autoload --optimize --no-dev --no-scripts \
     && php artisan package:discover --ansi

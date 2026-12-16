@@ -123,7 +123,7 @@ tidak bocor ke GitHub. Variabel yang paling relevan:
 | `APP_LOCALE` | `en` (belum ada berkas terjemahan `lang/id`) | `en` |
 | `DB_CONNECTION` | `mysql` (atau `sqlite`) | `mysql` |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | kredensial MySQL lokal | kredensial MySQL produksi |
-| `MYSQL_ATTR_SSL_CA` | (kosong) | path sertifikat CA bila penyedia MySQL mewajibkan TLS |
+| `MYSQL_ATTR_SSL_CA` | (kosong) | `/var/www/html/docker/ca.pem` (CA ISRG Root X1 untuk TiDB Cloud) bila penyedia mewajibkan TLS |
 | `SESSION_DRIVER` | `database` | `database` |
 | `CACHE_STORE` | `database` | `database` |
 | `QUEUE_CONNECTION` | `database` | `database` |
@@ -233,7 +233,7 @@ dan `.dockerignore` sehingga Render cukup membangun image dari `Dockerfile` di r
    | `FILESYSTEM_DISK` | `local` |
    | `PHP_CLI_SERVER_WORKERS` | `4` |
    | `SEED_DATABASE` | `true` (hanya deploy pertama; nonaktifkan setelahnya) |
-   | `MYSQL_ATTR_SSL_CA` | *(opsional)* path CA di dalam container, bila diwajibkan penyedia |
+   | `MYSQL_ATTR_SSL_CA` | *(opsional)* path CA di dalam container; CA ISRG Root X1 untuk TiDB Cloud sudah tersedia di `/var/www/html/docker/ca.pem` |
 
    > Jangan set `PORT`; Render mengisinya otomatis.
 5. **Create Web Service**. Render menjalankan `docker build` lalu start container. Pantau tab
@@ -307,7 +307,7 @@ Buka <http://localhost:8080>. Pada mode lokal ini `APP_URL` bukan `https://`, se
 | Container berhenti, log `APP_KEY belum diatur` | Isi Environment Variable `APP_KEY` di Render. |
 | Log `SQLSTATE[HY000] [2002]` saat `migrate --force` | `DB_HOST`/`DB_PORT` salah atau MySQL menolak koneksi publik; periksa kredensial & izin akses jaringan penyedia. |
 | Log `SQLSTATE[HY000] [1045]` | `DB_USERNAME`/`DB_PASSWORD` salah. |
-| Error TLS/SSL ke MySQL | Set `MYSQL_ATTR_SSL_CA` ke path sertifikat CA di dalam container. |
+| Error TLS/SSL ke MySQL | Set `MYSQL_ATTR_SSL_CA` ke path sertifikat CA di dalam container (TiDB Cloud: `/var/www/html/docker/ca.pem`). |
 | Halaman 500 setelah deploy | Cek **Logs** Render (`LOG_CHANNEL=stderr`); pastikan `APP_KEY`, `APP_URL` (`https://`), dan koneksi DB benar. |
 | Foto produk hilang setelah redeploy | Container bersifat sementara; tambahkan Persistent Disk di `/var/www/html/storage/app` (7.4). |
 | URL QR/aset tertulis `http://` | Pastikan `APP_ENV=production` dan `APP_URL=https://<domain>`; cache konfigurasi dibuat ulang otomatis saat container start. |
