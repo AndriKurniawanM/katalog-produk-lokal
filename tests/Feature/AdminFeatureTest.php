@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Models\BusinessGroup;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductView;
+use App\Models\PurchaseClick;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,7 +17,8 @@ use Tests\TestCase;
 
 /**
  * Pengujian fitur SRS v2.0: FR-16 (Kategori), FR-13 (QR), FR-11 (Preview),
- * dan FR-21 (Backup SQL).
+ * FR-21 (Backup SQL), serta higiene keamanan password/backup/histori
+ * (TC-30, TC-65, TC-66, TC-67).
  */
 class AdminFeatureTest extends TestCase
 {
@@ -296,5 +300,142 @@ class AdminFeatureTest extends TestCase
         $this->actingAs($operator)->get(route('admin.backup.download'))->assertForbidden();
 
         $this->assertSame([], Storage::disk('local')->allFiles('backups'));
+    }
+
+    /** TC-30 | Backup data: file SQL memuat data terbaru */
+    public function test_tc30_backup_sql_memuat_data_terbaru(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->superAdmin();
+        $group = BusinessGroup::create(['name' => 'Kelompok Backup TC30']);
+        $category = Category::create(['name' => 'Kerajinan TC30', 'is_active' => true]);
+
+        $product = $this->product($admin, $category, $group, 'active');
+        $product->update(['name' => 'Produk Terbaru TC30']);
+
+        // Statistik terbaru juga harus ikut ter-dump.
+        ProductView::create(['product_id' => $product->id, 'viewed_at' => now()]);
+        PurchaseClick::create([
+            'product_id' => $product->id,
+            'channel' => 'whatsapp',
+            'clicked_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.backup.download'));
+
+        if ($response->isRedirect()) {
+            $this->fail('Backup gagal dibuat: '.(string) $response->getSession()->get('error'));
+        }
+
+        $response->assertOk();
+        $this->assertStringContainsString('.sql', (string) $response->headers->get('Content-Disposition'));
+
+        $sql = file_get_contents($response->baseResponse->getFile()->getPathname());
+
+        // Header dump + data terbaru (produk, kelompok, view, klik) ada di berkas.
+        $this->assertStringContainsString('-- Backup Database Katalog Lokal', $sql);
+        $this->assertStringContainsString('INSERT INTO `products`', $sql);
+        $this->assertStringContainsString('Produk Terbaru TC30', $sql);
+        $this->assertStringContainsString('Kelompok Backup TC30', $sql);
+        $this->assertStringContainsString('INSERT INTO `product_views`', $sql);
+        $this->assertStringContainsString('INSERT INTO `purchase_clicks`', $sql);
+        $this->assertStringContainsString('Kelompok Backup TC30', $sql);
+    }
+
+    /** TC-65 | Password hanya tersimpan sebagai hash dan tidak bocor di response */
+    public function test_tc65_password_hanya_tersimpan_sebagai_hash(): void
+    {
+        $admin = $this->superAdmin();
+        $group = BusinessGroup::create(['name' => 'Kelompok Uji TC65']);
+        $plain = 'rahasia-uji-tc65';
+
+        $this->actingAs($admin)->post(route('admin.operators.store'), [
+            'name' => 'Operator Hash TC65',
+            'email' => 'operator.tc65@example.com',
+            'password' => $plain,
+            'password_confirmation' => $plain,
+            'business_group_id' => $group->id,
+        ])->assertRedirect(route('admin.operators.index'));
+
+        $operator = User::where('email', 'operator.tc65@example.com')->firstOrFail();
+
+        // Nilai tersimpan bukan plaintext, tetap dapat diverifikasi dengan benar.
+        $this->assertNotSame($plain, $operator->password);
+        $this->assertTrue(Hash::check($plain, $operator->password));
+        $this->assertGreaterThan(40, strlen($operator->password));
+
+        // Plaintext password tidak pernah dirender pada halaman admin/operator.
+        $this->actingAs($admin)->get(route('admin.operators.index'))
+            ->assertOk()
+            ->assertDontSee($plain);
+    }
+
+    /** TC-66 | Berkas backup tidak dapat diakses dari web root publik */
+    public function test_tc66_berkas_backup_tidak_dapat_diakses_publik(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->superAdmin();
+        $group = BusinessGroup::create(['name' => 'Kelompok Uji TC66']);
+        $category = Category::create(['name' => 'Makanan TC66', 'is_active' => true]);
+        $this->product($admin, $category, $group, 'active');
+
+        $response = $this->actingAs($admin)->get(route('admin.backup.download'));
+
+        if ($response->isRedirect()) {
+            $this->fail('Backup gagal dibuat: '.(string) $response->getSession()->get('error'));
+        }
+
+        $response->assertOk();
+
+        $path = $response->baseResponse->getFile()->getPathname();
+
+        // Berkas dump ditulis pada disk `local`, bukan di dalam public/.
+        $this->assertStringStartsWith(Storage::disk('local')->path('backups'), $path);
+        $this->assertStringNotContainsString(DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR, $path);
+        $this->assertDirectoryDoesNotExist(public_path('backups'));
+
+        // Route `storage.local` hanya melayani berkas dengan signed URL; tanpa
+        // signature request ditolak (403 di luar production, 404 di production).
+        $publicAttempt = $this->get('/storage/backups/'.basename($path));
+        $this->assertContains($publicAttempt->getStatusCode(), [403, 404]);
+        $publicAttempt->assertDontSee('INSERT INTO `products`', false);
+
+        $this->assertStringContainsString('CREATE TABLE', (string) file_get_contents($path));
+    }
+
+    /** TC-67 | Pengarsipan tidak menghapus histori view maupun klik */
+    public function test_tc67_arsip_mempertahankan_histori(): void
+    {
+        $admin = $this->superAdmin();
+        $group = BusinessGroup::create(['name' => 'Kelompok Uji TC67']);
+        $category = Category::create(['name' => 'Makanan TC67', 'is_active' => true]);
+        $product = $this->product($admin, $category, $group, 'active');
+
+        ProductView::create(['product_id' => $product->id, 'viewed_at' => now()]);
+        ProductView::create(['product_id' => $product->id, 'viewed_at' => now()]);
+        PurchaseClick::create([
+            'product_id' => $product->id,
+            'channel' => 'whatsapp',
+            'clicked_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.products.archive', $product->id))
+            ->assertRedirect(route('admin.products.index'));
+
+        $this->assertSame(Product::STATUS_ARCHIVED, $product->fresh()->status);
+
+        // Histori tetap utuh setelah produk diarsipkan.
+        $this->assertSame(2, ProductView::where('product_id', $product->id)->count());
+        $this->assertSame(1, PurchaseClick::where('product_id', $product->id)->count());
+
+        // Produk arsip hilang dari publik dan tidak menambah event baru.
+        $this->get('/produk/'.$product->slug)->assertNotFound();
+        $this->get('/produk/'.$product->slug.'/beli/whatsapp')->assertNotFound();
+
+        $this->assertSame(2, ProductView::where('product_id', $product->id)->count());
+        $this->assertSame(1, PurchaseClick::where('product_id', $product->id)->count());
     }
 }
