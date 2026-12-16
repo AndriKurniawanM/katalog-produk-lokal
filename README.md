@@ -16,7 +16,7 @@ Spesifikasi lengkap kebutuhan sistem: [`Agent_Ready_Specification_v2.0.md`](Agen
 | Komponen | Versi / Keterangan |
 |---|---|
 | Framework | Laravel 13 (`laravel/framework ^13.17`) |
-| Bahasa | PHP `^8.3` (target deployment: PHP 8.4) |
+| Bahasa | PHP `^8.4` |
 | Database | MySQL (pengembangan & produksi) / SQLite (pengujian otomatis) |
 | Frontend | Blade + Tailwind CSS 3 + Alpine.js + Vite 8 |
 | Autentikasi | Laravel Breeze (session guard) |
@@ -49,7 +49,7 @@ HASIL_PENGUJIAN.md         Laporan hasil pengujian QA (BAB XVI)
 
 ### Prasyarat
 
-- PHP **8.3+** (disarankan 8.4) dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`,
+- PHP **8.4+** dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`,
   `xml`, `ctype`, `json`, `bcmath`, `fileinfo`, `gd` (JPEG & WebP), `zip`, `intl`
 - Composer 2
 - Node.js **22.x** dan npm
@@ -156,7 +156,9 @@ berkas Breeze di luar cakupan SRS). Rincian per test case (TC-01…TC-70, DP-TC,
 [`HASIL_PENGUJIAN.md`](HASIL_PENGUJIAN.md).
 
 CI GitHub Actions (`.github/workflows/tests.yml`) menjalankan `php artisan test` pada PHP
-8.3, 8.4, dan 8.5 setiap push ke branch `master` dan setiap pull request.
+8.4 dengan ekstensi yang sama seperti Dockerfile, serta `npm ci` + `npm run build` agar aset
+frontend (Vite manifest) tersedia sebelum test dijalankan. Workflow berjalan setiap push ke
+branch `master` dan setiap pull request.
 
 ---
 
