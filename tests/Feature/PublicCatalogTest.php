@@ -196,6 +196,31 @@ class PublicCatalogTest extends TestCase
         $this->assertSame('0.00', $product->price);
     }
 
+    /** TC-53 | harga = 0 tampil "Gratis" juga pada kartu katalog (unggulan & semua produk) */
+    public function test_t_c_53_kartu_katalog_harga_nol_tampil_gratis(): void
+    {
+        $this->makeProduct(null, null, null, [
+            'name' => 'Produk Gratis Kartu QA',
+            'price' => 0,
+            'status' => Product::STATUS_ACTIVE,
+            'featured' => true,
+        ]);
+        $this->makeProduct(null, null, null, [
+            'name' => 'Produk Berbayar Kartu QA',
+            'price' => 15000,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('Produk Gratis Kartu QA');
+        $response->assertSee('Produk Berbayar Kartu QA');
+        $response->assertSee('Gratis');
+        $response->assertSee('Rp15.000');
+        $response->assertDontSee('Rp0');
+    }
+
     /** TC-56 | Pesan WhatsApp harga gratis -> "Harga: Gratis", bukan "Harga: Rp0" */
     public function test_t_c_56_pesan_whatsapp_harga_gratis(): void
     {

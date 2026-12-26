@@ -61,7 +61,13 @@
                     <div class="p-4 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="font-bold text-gray-900 text-base line-clamp-1">{{ $item->name }}</h3>
-                            <p class="text-[#7B1F2B] font-bold text-lg mt-1">Rp{{ number_format($item->price, 0, ',', '.') }}</p>
+                            <p class="text-[#7B1F2B] font-bold text-lg mt-1">
+                                @if((float) $item->price === 0.0)
+                                    Gratis
+                                @else
+                                    Rp{{ number_format($item->price, 0, ',', '.') }}
+                                @endif
+                            </p>
                             <p class="text-xs text-gray-500 mt-1">{{ $item->category->name ?? 'Kategori' }}</p>
                         </div>
                         <a href="{{ route('catalog.show', $item->slug) }}" class="mt-4 block text-center py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold rounded-lg transition">
@@ -100,7 +106,13 @@
                     <div class="p-4 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="font-bold text-gray-900 text-base line-clamp-1">{{ $product->name }}</h3>
-                            <p class="text-[#7B1F2B] font-bold text-lg mt-1">Rp{{ number_format($product->price, 0, ',', '.') }}</p>
+                            <p class="text-[#7B1F2B] font-bold text-lg mt-1">
+                                @if((float) $product->price === 0.0)
+                                    Gratis
+                                @else
+                                    Rp{{ number_format($product->price, 0, ',', '.') }}
+                                @endif
+                            </p>
                             <p class="text-xs text-gray-500 mt-1">{{ $product->category->name ?? 'Kategori' }}</p>
                         </div>
                         <a href="{{ route('catalog.show', $product->slug) }}" class="mt-4 block text-center py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold rounded-lg transition">
