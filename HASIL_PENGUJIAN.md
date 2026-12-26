@@ -541,10 +541,19 @@ $ php artisan test --compact
 
 Ringkasan: **143 test, 136 passed, 7 skipped, 0 failed, 705 assertions**. `vendor/bin/pint --test` untuk berkas PHP yang diubah → **PASS**.
 
-### 11.4 Verifikasi di situs produksi
+### 11.4 Verifikasi di situs live
 
-Status: **belum diverifikasi langsung ke situs live** — URL layanan Render tidak tercatat di repositori maupun metadata GitHub (repo tanpa homepage/deployment), sehingga pemeriksaan visual kartu `Gratis` dan unggah foto > 5 MB di produksi perlu dilakukan pada URL layanan tersebut dengan langkah:
+Situs live: **<https://katalog-desa.my.id>** (`GET /up` → HTTP 200 "Application up"). Pemeriksaan `GET /` dan `GET /?sort=price_asc`:
 
-1. Buka katalog publik → pastikan produk berharga Rp0 menampilkan `Gratis` pada kartu (bukan `Rp0`), dan produk berbayar tetap tampil `Rp15.000` dst.
-2. Login Super Admin → Produk → Tambah Produk → pilih foto > 5 MB → pastikan muncul pesan "Ukuran foto melebihi 5 MB..." tanpa request terkirim; kirim paksa lewat DevTools/Postman → pastikan halaman 413 berbahasa Indonesia tampil.
-3. Cek **Logs** Render untuk memastikan tidak ada `PostTooLargeException` yang tidak tertangani.
+| Yang diperiksa | Hasil |
+|---|---|
+| Kartu produk di katalog publik | 5 produk aktif tampil: Es teh `Rp5.000`, Keripik Singkong Balado Renyah `Rp15.000`, Sirup Jahe Merah Alami `Rp25.000`, Tas Anyaman Bambu Tradisional `Rp65.000`, Yamaha R1M `Rp100.000.000` |
+| Teks `Rp0` pada kartu | **Tidak ditemukan** pada data live saat ini (tidak ada produk berharga 0 yang tayang) |
+
+Catatan jujur: keluhan "kartu menampilkan `Rp0`" adalah temuan **pembacaan kode** (`catalog/index.blade.php` selalu memakai `Rp{{ number_format(...) }}`), bukan gejala yang terlihat pada data live saat ini — data live kebetulan tidak memuat produk berharga Rp0. Karena itu TC-53 (yang hanya menguji halaman detail) tetap lulus. Perbaikan tetap diterapkan agar BR-17/FR-04 ("harga Rp0 tampil `Gratis`") berlaku di kartu begitu ada produk berharga 0, dan keterbatasan cakupan test ditutup oleh `test_t_c_53_kartu_katalog_harga_nol_tampil_gratis`.
+
+Sisa verifikasi yang perlu dilakukan setelah deploy ke hosting:
+
+1. Buka katalog publik → bila ada produk berharga Rp0, kartunya harus menampilkan `Gratis` (bukan `Rp0`).
+2. Login Super Admin → Produk → Tambah Produk → pilih foto > 5 MB → pesan "Ukuran foto melebihi 5 MB..." muncul dan form tidak terkirim; pengiriman paksa lewat DevTools/Postman → halaman 413 berbahasa Indonesia tampil.
+3. Sumber 413 di produksi tidak dapat dibaca dari luar (butuh login + unggah). Bila hosting tidak menjalankan image Docker repo ini (`docker/php.ini`: 10M/12M), batas PHP mengikuti panel hosting — periksa `upload_max_filesize`/`post_max_size` di sana. Berapa pun batasnya, kini foto > 5 MB dicegah di browser, kegagalan unggah PHP diberi pesan `image.uploaded`, dan permintaan di atas `post_max_size` dijawab halaman 413 yang jelas.
