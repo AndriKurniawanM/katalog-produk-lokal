@@ -86,7 +86,8 @@ Catatan: karena `JPEG Support` dan `WebP Support` bernilai `false` pada build PH
 | `tests/Feature/ProductAccessTest.php` | 329 | 7 | TC-11, TC-13, TC-29, TC-36, TC-59, TC-60, TC-63 | PASS |
 | `tests/Feature/ProductCrudTest.php` | 419 | 16 | TC-08, TC-09, TC-10, TC-12, TC-22, TC-23a, TC-23b, TC-39, TC-40, TC-41, TC-42, TC-44, TC-45, TC-47, TC-61, TC-68 | PASS |
 | `tests/Feature/ProductStatusTest.php` | 218 | 8 | Pembeda status produk: filter Draft/Aktif/Arsip, aksi "Pulihkan ke Draft", kartu status dashboard, penjelasan status di form | PASS |
-| `tests/Feature/PublicCatalogTest.php` | 239 | 13 | TC-01…TC-05, TC-14, TC-20, TC-26, TC-43, TC-52, TC-53, TC-56, TC-58 | PASS |
+| `tests/Feature/PublicCatalogTest.php` | 264 | 14 | TC-01…TC-05, TC-14, TC-20, TC-26, TC-43, TC-52, TC-53 (detail + kartu katalog), TC-56, TC-58 | PASS |
+| `tests/Feature/UploadLimitTest.php` | 89 | 3 | Penanganan batas unggah server: halaman 413, pesan `image.uploaded`, penjaga ukuran 5 MB di form | PASS |
 | `tests/Feature/PublicPurchaseTest.php` | 196 | 7 | TC-06, TC-15, TC-21, TC-46, TC-55, TC-62, TC-70 | PASS |
 | `tests/Feature/UsabilityPerformanceSmokeTest.php` | 153 | 3 | TC-31, TC-32, TC-35 | PASS |
 | `tests/Feature/WhiteBoxProductGuardTest.php` | 248 | 11 | WB-01…WB-08, WB-21…WB-23 | PASS |
@@ -95,7 +96,7 @@ Catatan: karena `JPEG Support` dan `WebP Support` bernilai `false` pada build PH
 | `tests/Feature/Auth/RegistrationTest.php` | 44 | 2 | Bawaan Breeze; registrasi publik di luar SRS (FR-17) | SKIPPED |
 | `tests/Feature/Auth/` (5 berkas lain) | 280 | 16 | Bawaan Breeze: login, verifikasi email, reset/ubah password | PASS |
 | `tests/Feature/ExampleTest.php`, `tests/Unit/ExampleTest.php` | 37 | 2 | Smoke test bawaan kerangka | PASS |
-| **Total** | — | **139** | 132 pass + 7 skip | — |
+| **Total** | — | **143** | 136 pass + 7 skip | — |
 
 Berkas uji baru yang dibuat pada rangkaian QA ini: `tests/Concerns/CreatesQaData.php` dan 11 berkas uji fungsional/white-box pada tabel di atas. `tests/Feature/AdminFeatureTest.php` sudah ada pada baseline dan diperluas (lihat §9.3).
 
@@ -163,7 +164,7 @@ Legenda: `Pass` = dijalankan dan output sesuai ekspektasi · `Perlu uji manual` 
 | TC-50B | Super Admin tanpa `business_group_id` diperbolehkan | `AdminAuthTest::test_tc50_operator_wajib_punya_kelompok_usaha_tetapi_super_admin_boleh_tanpa` | Pass |
 | TC-51 | Kategori terpakai tidak dapat dinonaktifkan | `CategoryManagementTest::test_tc51_kategori_terpakai_ditolak_sampai_rujukan_dipindahkan` | Pass |
 | TC-52 | Refresh 2× → 2 event view (bukan pengunjung unik) | `PublicCatalogTest::test_t_c_52_dua_kali_refresh_menghasilkan_dua_view` | Pass |
-| TC-53 | Harga Rp0 tampil `Gratis` | `PublicCatalogTest::test_t_c_53_harga_nol_tampil_gratis` | Pass |
+| TC-53 | Harga Rp0 tampil `Gratis` (halaman detail **dan** kartu katalog) | `PublicCatalogTest::test_t_c_53_harga_nol_tampil_gratis`, `PublicCatalogTest::test_t_c_53_kartu_katalog_harga_nol_tampil_gratis` | Pass |
 | TC-54 | view=10, WA=3, Shopee=2 → total 15; 66,7% / 20% / 13,3% | `DashboardMonitoringTest::test_tc54_komposisi_interaksi_dan_proporsi` | Pass |
 | TC-55 | Draft ber-`featured` tidak tampil sampai Aktif | `PublicPurchaseTest::test_t_c_55_featured_mengikuti_status` | Pass |
 | TC-56 | Pesan WA harga nol → `Harga: Gratis` | `PublicCatalogTest::test_t_c_56_pesan_whatsapp_harga_gratis` | Pass |
@@ -249,6 +250,7 @@ Tidak ditemukan **defect fungsional** pada kode aplikasi. Berikut catatan yang p
 | T-07 | Deviasi dokumen vs kode | SRS menyebut `Product::setPrice()` (V(G)=2) dan `Product::setStatus()` (V(G)=5); kedua metode tidak ada di kode — aturan ditegakkan di `ProductStoreRequest`. | Pemetaan white-box bergeser dari model ke request. | Didokumentasikan pada docblock `WhiteBoxStrategyUnitTest`; kode aplikasi tidak diubah sesuai batasan tugas. |
 | T-08 | Kosmetik | Pint menormalkan gaya berkas uji (`line_ending`, `ordered_traits`, `ordered_imports`, `php_unit_method_casing`, `no_unused_imports`, `single_blank_line_at_eof`) pada 12 berkas. | Beberapa nama metode menjadi `test_t_c_06_*` (dari `test_tc06_*`) karena aturan `php_unit_method_casing`. | Tidak mengubah perilaku; seluruh test tetap lulus setelah normalisasi. |
 | T-09 | Kualitas uji | Ditemukan assertion tidak bermakna pada rangkaian awal TC-63 (`assertSame(17000.0, 17000.0)` — membandingkan konstanta dengan dirinya sendiri). | Assertion semacam ini selalu lulus dan tidak membuktikan apa pun. | Diganti dengan assertion nyata: `assertSame(10000, (int) $product->price)` pada produk yang di-preview, sehingga harga benar-benar diverifikasi tidak berubah. |
+| T-10 | Batas unggah lingkungan | `php.ini` mesin uji (Herd Lite) memakai `upload_max_filesize=2M` dan `post_max_size=8M`, sedangkan validasi aplikasi mengizinkan foto 5 MB. Container produksi (`docker/php.ini`) menyetel 10M/12M; permintaan di atas `post_max_size` memicu `PostTooLargeException` (413) dari middleware `ValidatePostSize`. | Foto 2–5 MB gagal diunggah di lokal dengan pesan lama yang menyesatkan ("harus berupa file yang valid"), dan permintaan > `post_max_size` menampilkan halaman 413 mentah. | Ditangani pada §11: pesan `image.uploaded` berbahasa Indonesia, halaman `resources/views/errors/413.blade.php`, dan penjaga 5 MB di browser. Nilai limit PHP tetap mengikuti lingkungan masing-masing. |
 
 ### 7.1 Ringkasan status
 
@@ -400,6 +402,7 @@ Tidak ada berkas pada `app/`, `routes/`, `resources/`, `database/`, atau `config
 | NFR-02 | Ukur waktu muat halaman utama dengan DevTools/Lighthouse pada *throttling* "Fast 3G"/"Slow 4G" | Halaman utama selesai dimuat ≈ ≤ 3 detik |
 | TC-23b / NFR-08 (lanjutan) | Ulangi unggah JPEG dan WebP pada server dengan GD ber-`JPEG Support`/`WebP Support` = true | Berkas diterima, dimensi/ukuran turun, tidak ada error kompresi |
 | TC-30 (lanjutan) | Unduh backup dari aplikasi, buka file SQL, cocokkan dengan data terbaru di UI | Jumlah baris & nilai kunci sesuai; file tidak dapat diakses dari URL publik |
+| Unggah foto > 5 MB (produksi) | Di halaman Tambah/Edit Produk, pilih foto > 5 MB lalu klik **Simpan Produk** | Browser menampilkan pesan "Ukuran foto melebihi 5 MB..." dan tidak mengirim form; bila dikirim paksa (mis. DevTools/Postman), server membalas halaman **413** berbahasa Indonesia (bukan halaman error mentah) |
 
 ### 9.3 Berkas yang dibuat/diubah
 
@@ -484,3 +487,64 @@ $ php vendor/phpunit/phpunit/phpunit
 ```
 
 Ringkasan: **139 test, 132 passed, 7 skipped, 0 failed, 683 assertions**. Tujuh test skip tetap sama (Breeze `ProfileTest` dan `Auth/RegistrationTest`, di luar SRS). Pemeriksaan gaya kode: `vendor/bin/pint --test` untuk berkas PHP yang diubah → **PASS** (line ending disesuaikan terlebih dahulu).
+
+---
+
+## 11. Pembaruan: Penanganan Error 413 dan Label `Gratis` pada Kartu Katalog
+
+Bagian ini mencatat pembaruan setelah §10. Dua hal ditangani: (a) error **413 Content Too Large** saat mengunggah foto besar yang belum tertangani, dan (b) kartu katalog publik yang masih mencetak `Rp0` untuk produk berharga nol padahal halaman detail sudah menampilkan `Gratis`.
+
+### 11.1 Akar masalah
+
+| Gejala | Penyebab (terverifikasi di kode) | Perbaikan |
+|---|---|---|
+| Unggah foto memunculkan halaman **413 Content Too Large** | Middleware global Laravel `ValidatePostSize` melempar `PostTooLargeException` (HTTP 413) ketika `CONTENT_LENGTH` melebihi `post_max_size` PHP (`vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php:24`). Belum ada view `errors/413`, sehingga yang tampil halaman error bawaan tanpa penjelasan. | `resources/views/errors/413.blade.php` (Laravel otomatis memakai view `errors::413` — `Handler::getHttpExceptionView()`): halaman berbahasa Indonesia yang menjelaskan batas foto 5 MB, langkah memperkecil foto, dan tombol kembali. |
+| Foto 2–5 MB gagal diunggah di lokal dengan pesan "Foto produk harus berupa file yang valid" | `php.ini` lokal (Herd Lite) memakai `upload_max_filesize=2M`; berkas dengan `UPLOAD_ERR_INI_SIZE` otomatis ditandai Validator sebagai rule `uploaded` (`Validator.php:766–770`), tetapi pesan `image.uploaded` belum didefinisikan sehingga yang tampil pesan `image.file`. | Pesan `image.uploaded` berbahasa Indonesia di `ProductStoreRequest` dan `ProductUpdateRequest`. |
+| Berkas besar tetap terkirim penuh ke server | Form tidak memeriksa ukuran berkas sebelum submit. | Penjaga di `form.blade.php`: input `data-max-size="{{ 5 * 1024 * 1024 }}"`, pesan `#image-size-error`, dan pembatalan submit (`event.preventDefault()`) bila berkas > 5 MB; tombol Preview dikecualikan karena menonaktifkan input berkas. |
+| Kartu katalog mencetak `Rp0` untuk produk gratis | `resources/views/catalog/index.blade.php` (kartu Unggulan & Semua Produk) selalu memakai `Rp{{ number_format(...) }}`, berbeda dari `catalog/show.blade.php:27–31` dan `preview.blade.php:58–62` yang sudah `Gratis` (BR-17, FR-04). TC-53 lama hanya menguji halaman detail sehingga lulus meski kartu salah. | Kartu katalog memakai kondisi `(float) $price === 0.0` → `Gratis`, sama seperti halaman detail. |
+
+Catatan batas server: `docker/php.ini` produksi menyetel `upload_max_filesize=10M` dan `post_max_size=12M`, sehingga foto ≤ 5 MB tetap diterima dan penolakan ukuran oleh aplikasi (`max:5120`) berjalan seperti biasa; permintaan di atas 12 MB (mis. foto ponsel 15 MB) kini dijawab halaman 413 yang jelas, bukan halaman error mentah. Bila proxy hosting memiliki batas lebih kecil, batas itu tetap berlaku dan halaman 413 yang sama akan tampil.
+
+### 11.2 Berkas yang diubah
+
+| Berkas | Jenis | Isi |
+|---|---|---|
+| `resources/views/errors/413.blade.php` | Baru | Halaman 413 mandiri (tanpa session/auth) berbahasa Indonesia |
+| `resources/views/catalog/index.blade.php` | Diubah | Kartu Unggulan & Semua Produk menampilkan `Gratis` saat harga 0 |
+| `resources/views/admin/products/form.blade.php` | Diubah | `data-max-size`, elemen `#image-size-error`, penjaga ukuran 5 MB di JS |
+| `app/Http/Requests/ProductStoreRequest.php` | Diubah | Pesan `image.uploaded` |
+| `app/Http/Requests/ProductUpdateRequest.php` | Diubah | Pesan `image.uploaded` |
+| `docker/php.ini` | Diubah | Komentar penjelasan batas unggah & halaman 413 (nilai tetap 10M/12M) |
+| `tests/Feature/PublicCatalogTest.php` | Diubah | Test tambahan TC-53 untuk kartu katalog |
+| `tests/Feature/UploadLimitTest.php` | Baru | 3 test (§11.3) |
+
+### 11.3 Test baru dan hasilnya
+
+```text
+$ php artisan test --filter="UploadLimitTest|test_t_c_53"
+{"tool":"phpunit","result":"passed","tests":5,"passed":5,"assertions":26,"duration_ms":870}
+```
+
+| Berkas / Metode | Fokus |
+|---|---|
+| `PublicCatalogTest::test_t_c_53_kartu_katalog_harga_nol_tampil_gratis` | Kartu katalog (unggulan & semua produk) menampilkan `Gratis` untuk harga 0, tetap `Rp15.000` untuk harga positif, dan tidak ada teks `Rp0` |
+| `UploadLimitTest::test_permintaan_melebihi_post_max_size_menampilkan_halaman_413_yang_jelas` | `CONTENT_LENGTH` 1 GB → HTTP 413, halaman memuat "Ukuran Unggahan Terlalu Besar" dan "maksimal 5 MB", tidak ada produk tersimpan |
+| `UploadLimitTest::test_unggahan_gagal_karena_batas_php_menampilkan_pesan_yang_jelas` | Berkas `UPLOAD_ERR_INI_SIZE` → redirect + error `image` berisi "Foto gagal diunggah ..." |
+| `UploadLimitTest::test_form_produk_memiliki_penjaga_ukuran_berkas_5_mb` | Form memuat `data-max-size="5242880"`, `#image-size-error`, dan teks "Ukuran foto melebihi 5 MB" |
+
+Eksekusi seluruh rangkaian setelah perubahan:
+
+```text
+$ php artisan test --compact
+{"tool":"phpunit","result":"passed","tests":143,"passed":136,"assertions":705,"duration_ms":8903,"skipped":7}
+```
+
+Ringkasan: **143 test, 136 passed, 7 skipped, 0 failed, 705 assertions**. `vendor/bin/pint --test` untuk berkas PHP yang diubah → **PASS**.
+
+### 11.4 Verifikasi di situs produksi
+
+Status: **belum diverifikasi langsung ke situs live** — URL layanan Render tidak tercatat di repositori maupun metadata GitHub (repo tanpa homepage/deployment), sehingga pemeriksaan visual kartu `Gratis` dan unggah foto > 5 MB di produksi perlu dilakukan pada URL layanan tersebut dengan langkah:
+
+1. Buka katalog publik → pastikan produk berharga Rp0 menampilkan `Gratis` pada kartu (bukan `Rp0`), dan produk berbayar tetap tampil `Rp15.000` dst.
+2. Login Super Admin → Produk → Tambah Produk → pilih foto > 5 MB → pastikan muncul pesan "Ukuran foto melebihi 5 MB..." tanpa request terkirim; kirim paksa lewat DevTools/Postman → pastikan halaman 413 berbahasa Indonesia tampil.
+3. Cek **Logs** Render untuk memastikan tidak ada `PostTooLargeException` yang tidak tertangani.

@@ -151,7 +151,7 @@ php artisan test --compact
 vendor/bin/pint --test
 ```
 
-Hasil terakhir: **124 passed, 7 skipped, 0 failed, 638 assertions** (7 test di-skip berasal dari
+Hasil terakhir: **136 passed, 7 skipped, 0 failed, 705 assertions** (7 test di-skip berasal dari
 berkas Breeze di luar cakupan SRS). Rincian per test case (TC-01…TC-70, DP-TC, WB, NFR) ada di
 [`HASIL_PENGUJIAN.md`](HASIL_PENGUJIAN.md).
 
@@ -313,6 +313,8 @@ Buka <http://localhost:8080>. Pada mode lokal ini `APP_URL` bukan `https://`, se
 | URL QR/aset tertulis `http://` | Pastikan `APP_ENV=production` dan `APP_URL=https://<domain>`; cache konfigurasi dibuat ulang otomatis saat container start. |
 | Tidak bisa login setelah deploy pertama | Akun default belum dibuat; set `SEED_DATABASE=true` lalu restart, atau jalankan `php artisan db:seed --force`. |
 | Perubahan Environment Variables tidak terbaca | Entrypoint selalu menjalankan `config:cache` saat start; pastikan container benar-benar restart (Manual Deploy → *Clear build cache & deploy*). |
+| Halaman **413 Content Too Large** saat menyimpan produk | Foto melebihi batas server. `docker/php.ini` menyetel `upload_max_filesize=10M` / `post_max_size=12M`, sedangkan aplikasi membatasi foto 5 MB. Perkecil foto (maks. 5 MB) lalu simpan ulang — form kini menolak berkas > 5 MB di browser, dan pengiriman paksa dijawab halaman 413 berbahasa Indonesia (`resources/views/errors/413.blade.php`). |
+| Pesan "Foto gagal diunggah karena melebihi batas ukuran server" | `upload_max_filesize` PHP lokal lebih kecil dari 5 MB (Herd Lite default `2M`). Naikkan `upload_max_filesize`/`post_max_size` di `php.ini` lokal (mis. `10M`/`12M` seperti `docker/php.ini`) atau perkecil foto. |
 
 ---
 

@@ -123,6 +123,7 @@ class ProductUpdateRequest extends FormRequest
             'price.numeric' => 'Harga produk harus berupa nilai numerik.',
             'price.min' => 'Harga produk tidak boleh negatif (minimal Rp0).',
             'image.file' => 'Foto produk harus berupa file yang valid.',
+            'image.uploaded' => 'Foto gagal diunggah karena melebihi batas ukuran server. Perkecil foto hingga maksimal 5 MB, lalu simpan ulang.',
             'image.mimes' => 'Format foto harus berupa JPEG, JPG, PNG, atau WEBP.',
             'image.max' => 'Ukuran foto produk maksimal adalah 5 MB.',
             'whatsapp_number.regex' => 'Nomor WhatsApp tidak valid. Gunakan format nomor telepon Indonesia (contoh: 08123456789 atau 628123456789).',

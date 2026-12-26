@@ -152,8 +152,12 @@
                     id="image" 
                     name="image" 
                     accept="image/jpeg,image/png,image/webp" 
+                    data-max-size="{{ 5 * 1024 * 1024 }}"
                     class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 border border-gray-300 rounded-lg p-1"
                 >
+                <p id="image-size-error" class="hidden text-xs text-red-600 mt-1">
+                    Ukuran foto melebihi 5 MB. Perkecil atau kompres foto terlebih dahulu sebelum menyimpan.
+                </p>
                 @if(isset($product) && $product->image)
                     <div class="mt-2 flex items-center space-x-2">
                         <img src="{{ $product->image_url }}" class="w-12 h-12 object-cover rounded border" alt="{{ $product->name }}">
@@ -303,8 +307,57 @@
             }
         });
 
-        var previewButton = document.getElementById('preview-product-btn');
+        // Penjaga ukuran foto di sisi browser: berkas di atas 5 MB (batas validasi
+        // server `max:5120` KB) dihentikan sebelum dikirim agar tidak memicu error
+        // 413 "Content Too Large" dari batas post_max_size server.
         var productForm = document.getElementById('product-form');
+        var imageInput = document.getElementById('image');
+        var imageSizeError = document.getElementById('image-size-error');
+        var previewButton = document.getElementById('preview-product-btn');
+
+        function setImageSizeError(visible) {
+            if (!imageSizeError) {
+                return;
+            }
+
+            if (visible) {
+                imageSizeError.classList.remove('hidden');
+            } else {
+                imageSizeError.classList.add('hidden');
+            }
+        }
+
+        function isImageTooLarge() {
+            if (!imageInput) {
+                return false;
+            }
+
+            var maxBytes = parseInt(imageInput.getAttribute('data-max-size') || '0', 10);
+            var file = imageInput.files && imageInput.files[0];
+
+            return Boolean(file) && maxBytes > 0 && file.size > maxBytes;
+        }
+
+        if (imageInput) {
+            imageInput.addEventListener('change', function () {
+                setImageSizeError(isImageTooLarge());
+            });
+        }
+
+        if (productForm) {
+            productForm.addEventListener('submit', function (event) {
+                // Tombol Preview menonaktifkan input berkas sehingga foto tidak ikut
+                // terkirim; pemeriksaan ukuran hanya berlaku untuk "Simpan Produk".
+                if (event.submitter === previewButton) {
+                    return;
+                }
+
+                if (isImageTooLarge()) {
+                    event.preventDefault();
+                    setImageSizeError(true);
+                }
+            });
+        }
 
         if (!previewButton || !productForm) {
             return;
