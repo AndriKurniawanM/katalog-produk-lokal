@@ -30,6 +30,9 @@ class DashboardController extends Controller
             'total_products' => (clone $query)->count(),
             'active_products' => (clone $query)->where('status', Product::STATUS_ACTIVE)->count(),
             'draft_products' => (clone $query)->where('status', Product::STATUS_DRAFT)->count(),
+            // Produk arsip tetap dihitung agar statusnya tidak "hilang" dari ringkasan
+            // (arsip bukan hard delete, SRS BR-13).
+            'archived_products' => (clone $query)->where('status', Product::STATUS_ARCHIVED)->count(),
             'views' => ProductView::whereIn('product_id', $productIds)->count(),
             'wa_clicks' => PurchaseClick::whereIn('product_id', $productIds)->where('channel', 'whatsapp')->count(),
             'shopee_clicks' => PurchaseClick::whereIn('product_id', $productIds)->where('channel', 'shopee')->count(),

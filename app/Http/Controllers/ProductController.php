@@ -19,24 +19,48 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
-        $query = Product::with(['category', 'businessGroup']);
 
-        // Operator lokal hanya melihat produk kelompok usahanya (SRS BR-04).
+        // Query dasar yang sudah dibatasi hak akses (SRS BR-04): Operator lokal
+        // hanya melihat produk kelompok usahanya; Super Admin melihat semua.
         // Perbandingan di-cast ke integer supaya tipe data driver (int/string)
         // tidak menghasilkan query kosong, dan operator tanpa kelompok usaha
         // ditolak secara eksplisit (bukan tabel kosong tanpa penjelasan).
+        $baseQuery = Product::query();
+
         if ($user && $user->isOperator()) {
             abort_if(blank($user->business_group_id), 403, 'Akun operator belum terhubung ke kelompok usaha. Hubungi Super Admin.');
 
-            $query->where('business_group_id', (int) $user->business_group_id);
+            $baseQuery->where('business_group_id', (int) $user->business_group_id);
+        }
+
+        // Filter status dari query string (?status=active|draft|archived).
+        // Nilai di luar daftar resmi diabaikan agar tabel tetap menampilkan semua produk.
+        $statusFilter = (string) $request->query('status', '');
+        if (! in_array($statusFilter, [Product::STATUS_ACTIVE, Product::STATUS_DRAFT, Product::STATUS_ARCHIVED], true)) {
+            $statusFilter = '';
+        }
+
+        // Hitungan per status memakai salinan query dasar (sebelum filter status)
+        // agar angka pada tab selalu menunjukkan total seluruh produk pengguna.
+        $statusCounts = [
+            'all' => (clone $baseQuery)->count(),
+            Product::STATUS_ACTIVE => (clone $baseQuery)->where('status', Product::STATUS_ACTIVE)->count(),
+            Product::STATUS_DRAFT => (clone $baseQuery)->where('status', Product::STATUS_DRAFT)->count(),
+            Product::STATUS_ARCHIVED => (clone $baseQuery)->where('status', Product::STATUS_ARCHIVED)->count(),
+        ];
+
+        $query = (clone $baseQuery)->with(['category', 'businessGroup']);
+
+        if ($statusFilter !== '') {
+            $query->where('status', $statusFilter);
         }
 
         $products = $query->latest()->get();
 
-        return view('admin.products.index', compact('products'));
+        return view('admin.products.index', compact('products', 'statusFilter', 'statusCounts'));
     }
 
     public function create()
@@ -268,6 +292,30 @@ class ProductController extends Controller
         $product->update(['status' => Product::STATUS_ARCHIVED]);
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil diarsipkan.');
+    }
+
+    /**
+     * Memulihkan produk berstatus Arsip menjadi Draft.
+     *
+     * Produk arsip tidak dihapus permanen (SRS BR-13) sehingga perlu jalur
+     * resmi untuk mengaktifkannya kembali. Status dipulihkan ke Draft, bukan
+     * langsung Aktif, agar aturan publikasi (BR-11: wajib foto + kanal valid)
+     * tetap diperiksa lewat form edit sebelum produk tampil di publik.
+     */
+    public function draft(Product $product)
+    {
+        // Operator hanya boleh memulihkan produk kelompok usahanya (SRS BR-04).
+        Gate::authorize('update', $product);
+
+        abort_unless(
+            $product->isArchived(),
+            422,
+            'Hanya produk berstatus Arsip yang dapat dipulihkan menjadi Draft.'
+        );
+
+        $product->update(['status' => Product::STATUS_DRAFT]);
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk arsip dipulihkan menjadi Draft.');
     }
 
     public function destroy(Product $product)

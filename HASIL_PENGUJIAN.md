@@ -85,6 +85,7 @@ Catatan: karena `JPEG Support` dan `WebP Support` bernilai `false` pada build PH
 | `tests/Feature/DashboardMonitoringTest.php` | 249 | 5 | TC-19, TC-27, TC-48, TC-54, TC-57 | PASS |
 | `tests/Feature/ProductAccessTest.php` | 329 | 7 | TC-11, TC-13, TC-29, TC-36, TC-59, TC-60, TC-63 | PASS |
 | `tests/Feature/ProductCrudTest.php` | 419 | 16 | TC-08, TC-09, TC-10, TC-12, TC-22, TC-23a, TC-23b, TC-39, TC-40, TC-41, TC-42, TC-44, TC-45, TC-47, TC-61, TC-68 | PASS |
+| `tests/Feature/ProductStatusTest.php` | 218 | 8 | Pembeda status produk: filter Draft/Aktif/Arsip, aksi "Pulihkan ke Draft", kartu status dashboard, penjelasan status di form | PASS |
 | `tests/Feature/PublicCatalogTest.php` | 239 | 13 | TC-01…TC-05, TC-14, TC-20, TC-26, TC-43, TC-52, TC-53, TC-56, TC-58 | PASS |
 | `tests/Feature/PublicPurchaseTest.php` | 196 | 7 | TC-06, TC-15, TC-21, TC-46, TC-55, TC-62, TC-70 | PASS |
 | `tests/Feature/UsabilityPerformanceSmokeTest.php` | 153 | 3 | TC-31, TC-32, TC-35 | PASS |
@@ -94,7 +95,7 @@ Catatan: karena `JPEG Support` dan `WebP Support` bernilai `false` pada build PH
 | `tests/Feature/Auth/RegistrationTest.php` | 44 | 2 | Bawaan Breeze; registrasi publik di luar SRS (FR-17) | SKIPPED |
 | `tests/Feature/Auth/` (5 berkas lain) | 280 | 16 | Bawaan Breeze: login, verifikasi email, reset/ubah password | PASS |
 | `tests/Feature/ExampleTest.php`, `tests/Unit/ExampleTest.php` | 37 | 2 | Smoke test bawaan kerangka | PASS |
-| **Total** | — | **131** | 124 pass + 7 skip | — |
+| **Total** | — | **139** | 132 pass + 7 skip | — |
 
 Berkas uji baru yang dibuat pada rangkaian QA ini: `tests/Concerns/CreatesQaData.php` dan 11 berkas uji fungsional/white-box pada tabel di atas. `tests/Feature/AdminFeatureTest.php` sudah ada pada baseline dan diperluas (lihat §9.3).
 
@@ -425,3 +426,61 @@ Tidak ada berkas pada `app/`, `routes/`, `resources/`, `database/`, atau `config
 - **Tidak menyentuh database pengembangan**: seluruh test memakai SQLite `:memory:` melalui `RefreshDatabase`.
 - **Tidak menandai Pass tanpa eksekusi**: setiap status Pass berasal dari test yang dijalankan pada sesi ini; butir yang tidak dapat diotomatiskan ditandai eksplisit sebagai `Perlu uji manual`.
 - **Berkas sementara pengujian dibersihkan**: seluruh berkas bantu `qa_*` (log perintah dan probe) dihapus sebelum laporan ini difinalkan, sehingga repositori hanya memuat perubahan yang relevan.
+
+---
+
+## 10. Pembaruan: Perbaikan Pembeda Status Produk (Draft / Aktif / Arsip)
+
+Bagian §1–§9 di atas adalah rekaman eksekusi QA awal (hanya `tests/**` yang disentuh). Bagian ini mencatat pembaruan berikutnya: perbaikan tampilan agar ketiga status produk mudah dibedakan pada aplikasi yang di-hosting, disertai penambahan test baru.
+
+### 10.1 Masalah yang diperbaiki
+
+Ketiga status sudah benar di sisi server (konstanta status, validasi BR-11/BR-12, filter katalog publik `status = active`, QR hanya untuk produk Aktif, arsip tanpa hard delete BR-13), namun di UI perbedaannya sulit terlihat:
+
+| Gejala | Penyebab | Perbaikan |
+|---|---|---|
+| Draft vs Aktif vs Arsip tampak sama | Hanya badge kecil berwarna; tanpa filter, tanpa keterangan | Tab filter **Semua / Aktif / Draft / Arsip** berisi jumlah produk, badge diberi titik warna + keterangan ("Tampil di katalog publik", "Belum dipublikasikan", "Disembunyikan, riwayat tetap tersimpan") |
+| Produk arsip seolah hilang | Dashboard tidak menghitung/menampilkan status Arsip (`archived_products` tidak ada) | `DashboardController::index()` menghitung `archived_products`; dashboard menampilkan kartu **Draft** dan **Arsip** berwarna untuk semua peran |
+| Produk arsip terasa "mati" | Tidak ada aksi pemulihan; tombol Arsip tetap muncul pada baris arsip | Aksi baru **Pulihkan ke Draft** (`POST admin/products/{product}/draft`, ability `update` pada `ProductPolicy`) menggantikan tombol Arsip pada baris arsip |
+| Form tidak menjelaskan aturan status | Radio polos tanpa penjelasan | Kartu pilihan status berwarna + penjelasan tiap status (Draft = boleh tanpa foto/kanal; Aktif = wajib foto + minimal satu kanal valid; Arsip = disembunyikan, riwayat tersimpan); kartu aktif disorot lewat JS |
+
+Pemulihan diarahkan ke **Draft**, bukan langsung **Aktif**, agar aturan publikasi BR-11/BR-12 tetap diperiksa melalui form edit sebelum produk tampil di katalog publik.
+
+### 10.2 Berkas yang diubah
+
+| Berkas | Jenis | Isi |
+|---|---|---|
+| `app/Http/Controllers/ProductController.php` | Diubah | `index(Request $request)`: query dasar dibatasi hak akses (BR-04), filter status `?status=active\|draft\|archived` (nilai tak dikenal diabaikan), hitungan `statusCounts` per status. Metode baru `draft(Product $product)`: `Gate::authorize('update')`, `abort_unless($product->isArchived(), 422)`, status → Draft, redirect + flash |
+| `app/Http/Controllers/DashboardController.php` | Diubah | Menambah statistik `archived_products` |
+| `routes/web.php` | Diubah | Route `POST admin/products/{product}/draft` → `admin.products.draft` |
+| `resources/views/admin/products/index.blade.php` | Diubah | Tab filter status + jumlah, badge status bertitik warna + keterangan, tombol **Pulihkan ke Draft** pada produk arsip, empty state per filter |
+| `resources/views/admin/products/form.blade.php` | Diubah | Kartu pilihan status berwarna + penjelasan + sinkronisasi sorotan via JS |
+| `resources/views/admin/dashboard.blade.php` | Diubah | Kartu **Aktif** (hijau), **Draft** (kuning), **Arsip** (merah) untuk semua peran |
+| `tests/Feature/ProductStatusTest.php` | Baru | 8 test (§10.3) |
+
+### 10.3 Test baru dan hasilnya
+
+```text
+$ php vendor/phpunit/phpunit/phpunit --filter ProductStatusTest
+{"tool":"phpunit","result":"passed","tests":8,"passed":8,"assertions":45}
+```
+
+| Metode | Fokus |
+|---|---|
+| `test_filter_status_menampilkan_produk_sesuai_status_yang_dipilih` | Tanpa filter ketiga produk tampil; filter `draft`/`archived`/`active` hanya memuat status yang dipilih |
+| `test_nilai_filter_status_tidak_dikenal_diabaikan` | `?status=hapus-semua` tidak menyembunyikan data (fallback ke semua produk) |
+| `test_tombol_arsip_diganti_tombol_pulihkan_pada_produk_arsip` | Baris arsip merender `admin.products.draft` dan **bukan** `admin.products.archive`; produk aktif sebaliknya |
+| `test_produk_arsip_dapat_dipulihkan_menjadi_draft` | `POST draft` → redirect + flash, status jadi Draft, riwayat `product_views` tetap ada |
+| `test_pulihkan_tidak_berlaku_untuk_produk_yang_bukan_arsip` | `POST draft` pada produk Aktif → 422 dan status tidak berubah |
+| `test_operator_kelompok_lain_tidak_dapat_memulihkan_produk_arsip` | Operator kelompok lain → 403 (BR-04), status tetap Arsip |
+| `test_dashboard_menghitung_produk_arsip` | `stats` dashboard: `total_products=3`, `active_products=1`, `draft_products=1`, `archived_products=1` |
+| `test_form_produk_menjelaskan_perbedaan_tiap_status` | Form tambah produk memuat label Draft/Aktif/Arsip beserta penjelasannya |
+
+Eksekusi seluruh rangkaian setelah perubahan:
+
+```text
+$ php vendor/phpunit/phpunit/phpunit
+{"tool":"phpunit","result":"passed","tests":139,"passed":132,"assertions":683,"skipped":7,"duration_ms":29709}
+```
+
+Ringkasan: **139 test, 132 passed, 7 skipped, 0 failed, 683 assertions**. Tujuh test skip tetap sama (Breeze `ProfileTest` dan `Auth/RegistrationTest`, di luar SRS). Pemeriksaan gaya kode: `vendor/bin/pint --test` untuk berkas PHP yang diubah → **PASS** (line ending disesuaikan terlebih dahulu).

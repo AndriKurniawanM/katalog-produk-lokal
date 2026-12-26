@@ -27,15 +27,23 @@
 
     <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
         <div class="text-xs text-gray-500 font-medium">Aktif</div>
-        <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['active_products'] ?? 0 }}</div>
+        <div class="text-2xl font-bold text-green-700 mt-1">{{ $stats['active_products'] ?? 0 }}</div>
+        <div class="text-[11px] text-gray-400 mt-1">Tampil di katalog publik</div>
     </div>
 
-    @if(Auth::user() && !Auth::user()->isSuperAdmin())
-        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Draft</div>
-            <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['draft_products'] ?? 0 }}</div>
-        </div>
-    @else
+    <div class="bg-white border border-amber-200 rounded-xl p-4 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Draft</div>
+        <div class="text-2xl font-bold text-amber-600 mt-1">{{ $stats['draft_products'] ?? 0 }}</div>
+        <div class="text-[11px] text-gray-400 mt-1">Belum dipublikasikan</div>
+    </div>
+
+    <div class="bg-white border border-red-200 rounded-xl p-4 shadow-sm">
+        <div class="text-xs text-gray-500 font-medium">Arsip</div>
+        <div class="text-2xl font-bold text-red-700 mt-1">{{ $stats['archived_products'] ?? 0 }}</div>
+        <div class="text-[11px] text-gray-400 mt-1">Disembunyikan, riwayat tetap ada</div>
+    </div>
+
+    @if(Auth::user() && Auth::user()->isSuperAdmin())
         <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
             <div class="text-xs text-gray-500 font-medium">Operator</div>
             <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['operators'] ?? 0 }}</div>

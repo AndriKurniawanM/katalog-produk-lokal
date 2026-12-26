@@ -169,25 +169,58 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-2">Status Produk *</label>
-                    <div class="flex gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="status-options">
                         @php
                             $currentStatus = old('status', $product->status ?? 'draft');
-                            $isDraft = $currentStatus === 'draft';
-                            $isActive = $currentStatus === 'active';
-                            $isArchived = $currentStatus === 'archived';
+                            $statusOptions = [
+                                [
+                                    'value' => 'draft',
+                                    'label' => 'Draft',
+                                    'desc' => 'Belum dipublikasikan. Cukup nama, harga, dan kategori — foto serta kanal boleh kosong.',
+                                    'dot' => 'bg-amber-500',
+                                    'active_class' => 'border-amber-500 ring-2 ring-amber-200 bg-amber-50',
+                                    'idle_class' => 'border-gray-200 bg-white hover:border-amber-300',
+                                ],
+                                [
+                                    'value' => 'active',
+                                    'label' => 'Aktif',
+                                    'desc' => 'Tampil di katalog publik. Wajib punya foto dan minimal satu kanal pembelian valid.',
+                                    'dot' => 'bg-green-600',
+                                    'active_class' => 'border-green-500 ring-2 ring-green-200 bg-green-50',
+                                    'idle_class' => 'border-gray-200 bg-white hover:border-green-300',
+                                ],
+                                [
+                                    'value' => 'archived',
+                                    'label' => 'Arsip',
+                                    'desc' => 'Disembunyikan dari publik dan tidak bisa dihapus permanen; riwayat kunjungan & klik tetap tersimpan.',
+                                    'dot' => 'bg-red-600',
+                                    'active_class' => 'border-red-500 ring-2 ring-red-200 bg-red-50',
+                                    'idle_class' => 'border-gray-200 bg-white hover:border-red-300',
+                                ],
+                            ];
                         @endphp
-                        <label class="inline-flex items-center">
-                            <input type="radio" name="status" value="draft" {{ $isDraft ? 'checked' : '' }} class="text-[#7B1F2B] focus:ring-[#7B1F2B]">
-                            <span class="ml-2 text-sm text-gray-700 font-medium">Draft</span>
-                        </label>
-                        <label class="inline-flex items-center">
-                            <input type="radio" name="status" value="active" {{ $isActive ? 'checked' : '' }} class="text-[#7B1F2B] focus:ring-[#7B1F2B]">
-                            <span class="ml-2 text-sm text-gray-700 font-medium">Aktif</span>
-                        </label>
-                        <label class="inline-flex items-center">
-                            <input type="radio" name="status" value="archived" {{ $isArchived ? 'checked' : '' }} class="text-[#7B1F2B] focus:ring-[#7B1F2B]">
-                            <span class="ml-2 text-sm text-gray-700 font-medium">Arsip</span>
-                        </label>
+
+                        @foreach($statusOptions as $option)
+                            <label
+                                data-status-option="{{ $option['value'] }}"
+                                data-active-class="{{ $option['active_class'] }}"
+                                data-idle-class="{{ $option['idle_class'] }}"
+                                class="cursor-pointer rounded-xl border p-3 transition {{ $currentStatus === $option['value'] ? $option['active_class'] : $option['idle_class'] }}"
+                            >
+                                <span class="flex items-center gap-2">
+                                    <input
+                                        type="radio"
+                                        name="status"
+                                        value="{{ $option['value'] }}"
+                                        {{ $currentStatus === $option['value'] ? 'checked' : '' }}
+                                        class="text-[#7B1F2B] focus:ring-[#7B1F2B]"
+                                    >
+                                    <span class="text-sm font-bold text-gray-800">{{ $option['label'] }}</span>
+                                    <span class="ml-auto w-2 h-2 rounded-full {{ $option['dot'] }}"></span>
+                                </span>
+                                <span class="block mt-1 text-[11px] leading-snug text-gray-500">{{ $option['desc'] }}</span>
+                            </label>
+                        @endforeach
                     </div>
                     @error('status')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -239,6 +272,37 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Kartu pilihan status (Draft/Aktif/Arsip): sorot kartu yang sedang dipilih
+        // agar perbedaan ketiga status terlihat jelas saat mengisi form.
+        var statusCards = document.querySelectorAll('[data-status-option]');
+
+        function syncStatusCards() {
+            var selected = document.querySelector('input[name="status"]:checked');
+            var selectedValue = selected ? selected.value : '';
+
+            Array.prototype.forEach.call(statusCards, function (card) {
+                var isActive = card.getAttribute('data-status-option') === selectedValue;
+                var activeClasses = (card.getAttribute('data-active-class') || '').split(' ').filter(Boolean);
+                var idleClasses = (card.getAttribute('data-idle-class') || '').split(' ').filter(Boolean);
+
+                Array.prototype.forEach.call(isActive ? idleClasses : activeClasses, function (className) {
+                    card.classList.remove(className);
+                });
+
+                Array.prototype.forEach.call(isActive ? activeClasses : idleClasses, function (className) {
+                    card.classList.add(className);
+                });
+            });
+        }
+
+        Array.prototype.forEach.call(statusCards, function (card) {
+            var statusInput = card.querySelector('input[name="status"]');
+
+            if (statusInput) {
+                statusInput.addEventListener('change', syncStatusCards);
+            }
+        });
+
         var previewButton = document.getElementById('preview-product-btn');
         var productForm = document.getElementById('product-form');
 

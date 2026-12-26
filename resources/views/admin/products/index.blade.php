@@ -11,6 +11,27 @@
     </a>
 </div>
 
+{{-- Filter status: membedakan produk Aktif, Draft, dan Arsip beserta jumlahnya --}}
+@php
+    $statusTabs = [
+        '' => ['label' => 'Semua', 'count' => $statusCounts['all'] ?? 0],
+        'active' => ['label' => 'Aktif', 'count' => $statusCounts['active'] ?? 0],
+        'draft' => ['label' => 'Draft', 'count' => $statusCounts['draft'] ?? 0],
+        'archived' => ['label' => 'Arsip', 'count' => $statusCounts['archived'] ?? 0],
+    ];
+@endphp
+
+<div class="mb-4 flex flex-wrap items-center gap-2">
+    @foreach($statusTabs as $value => $tab)
+        <a href="{{ route('admin.products.index', $value === '' ? [] : ['status' => $value]) }}"
+           class="px-3 py-1.5 rounded-full text-xs font-semibold border transition {{ $statusFilter === $value ? 'bg-[#7B1F2B] text-white border-[#7B1F2B]' : 'bg-white text-gray-600 border-gray-200 hover:border-[#7B1F2B] hover:text-[#7B1F2B]' }}">
+            {{ $tab['label'] }}
+            <span class="{{ $statusFilter === $value ? 'text-white/80' : 'text-gray-400' }}">({{ $tab['count'] }})</span>
+        </a>
+    @endforeach
+    <span class="ml-auto text-[11px] text-gray-400">Draft &amp; Arsip tidak tampil di katalog publik.</span>
+</div>
+
 <div class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -52,11 +73,20 @@
                         </td>
                         <td class="px-4 py-3">
                             @if($product->status === 'active')
-                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Aktif</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Aktif
+                                </span>
+                                <p class="text-[11px] text-gray-400 mt-1">Tampil di katalog publik</p>
                             @elseif($product->status === 'draft')
-                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-700">Draft</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Draft
+                                </span>
+                                <p class="text-[11px] text-gray-400 mt-1">Belum dipublikasikan</p>
                             @else
-                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Arsip</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Arsip
+                                </span>
+                                <p class="text-[11px] text-gray-400 mt-1">Disembunyikan, riwayat tetap tersimpan</p>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-center">
@@ -75,16 +105,34 @@
                                 @endif
 
                                 <span class="text-gray-300">|</span>
-                                <form action="{{ route('admin.products.archive', $product->id) }}" method="POST" class="inline" onsubmit="return confirm('Arsipkan produk ini?')">
-                                    @csrf
-                                    <button type="submit" class="font-semibold text-red-600 hover:underline">Arsip</button>
-                                </form>
+                                @if($product->isArchived())
+                                    {{-- Produk Arsip tidak perlu diarsipkan ulang; sediakan jalur pulih ke Draft --}}
+                                    <form action="{{ route('admin.products.draft', $product->id) }}" method="POST" class="inline" onsubmit="return confirm('Pulihkan produk ini dari Arsip menjadi Draft?')">
+                                        @csrf
+                                        <button type="submit" class="font-semibold text-amber-700 hover:underline">Pulihkan ke Draft</button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('admin.products.archive', $product->id) }}" method="POST" class="inline" onsubmit="return confirm('Arsipkan produk ini?')">
+                                        @csrf
+                                        <button type="submit" class="font-semibold text-red-600 hover:underline">Arsip</button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-gray-400">Belum ada produk yang ditambahkan.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-gray-400">
+                            @if($statusFilter === 'active')
+                                Belum ada produk berstatus Aktif.
+                            @elseif($statusFilter === 'draft')
+                                Belum ada produk berstatus Draft.
+                            @elseif($statusFilter === 'archived')
+                                Belum ada produk berstatus Arsip.
+                            @else
+                                Belum ada produk yang ditambahkan.
+                            @endif
+                        </td>
                     </tr>
                 @endforelse
             </tbody>

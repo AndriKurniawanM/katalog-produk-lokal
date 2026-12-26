@@ -43,6 +43,8 @@ Route::middleware(['auth', 'active_user'])->prefix('admin')->name('admin.')->gro
     // (halaman admin tidak memiliki tampilan detail tersendiri).
     Route::resource('products', ProductController::class)->except(['show']);
     Route::post('products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
+    // Pemulihan produk Arsip menjadi Draft (arsip bukan hard delete, SRS BR-13).
+    Route::post('products/{product}/draft', [ProductController::class, 'draft'])->name('products.draft');
     // QR Code produk (SRS FR-13) — hanya untuk produk berstatus Aktif.
     Route::get('products/{product}/qr', [ProductController::class, 'qr'])->name('products.qr');
 
