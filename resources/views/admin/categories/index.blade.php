@@ -1,52 +1,56 @@
 @extends('layouts.admin')
 
-@section('content')
-<div class="mb-6">
-    <h1 class="text-2xl font-bold text-[#7B1F2B]">Kelola Kategori</h1>
-    <p class="text-xs text-gray-500">
-        Tambah, ubah, dan nonaktifkan kategori produk. Total: <span class="font-semibold text-[#7B1F2B]">{{ $categories->count() }}</span> kategori.
-    </p>
-</div>
+@section('title', 'Kelola Kategori')
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-    <!-- Tabel Kategori -->
-    <div class="lg:col-span-2 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-[#FAF1F2] text-[#7B1F2B] text-xs uppercase font-bold border-b border-red-100">
+@section('content')
+    <p class="font-body text-body-md text-light-on-surface-variant -mt-2">
+        Tambah, ubah, dan nonaktifkan kategori produk. Total:
+        <span class="font-label text-label-md text-light-on-surface">{{ $categories->count() }}</span> kategori.
+    </p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <!-- Tabel Kategori -->
+        <div class="lg:col-span-2 w-full overflow-x-auto bg-light-surface border border-light-outline-variant rounded-lg shadow-sm">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
                     <tr>
-                        <th class="px-4 py-3">Nama Kategori</th>
-                        <th class="px-4 py-3 text-center">Produk</th>
-                        <th class="px-4 py-3 text-center">Status</th>
-                        <th class="px-4 py-3 text-center">Aksi</th>
+                        <th scope="col" class="px-4 py-3.5 font-label text-label-md text-light-on-surface-variant">Nama Kategori</th>
+                        <th scope="col" class="px-4 py-3.5 font-label text-label-md text-light-on-surface-variant text-center">Produk</th>
+                        <th scope="col" class="px-4 py-3.5 font-label text-label-md text-light-on-surface-variant text-center">Status</th>
+                        <th scope="col" class="px-4 py-3.5 font-label text-label-md text-light-on-surface-variant text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-light-outline-variant">
                     @forelse($categories as $category)
-                        <tr class="hover:bg-gray-50 {{ ($editing && $editing->id === $category->id) ? 'bg-[#FAF1F2]' : '' }}">
-                            <td class="px-4 py-3 font-semibold text-gray-900">{{ $category->name }}</td>
-                            <td class="px-4 py-3 text-center">
-                                <span class="text-[10px] bg-gray-100 text-gray-700 font-bold px-2 py-1 rounded">{{ $category->products_count }}</span>
+                        <tr class="hover:bg-light-surface-container-low {{ ($editing && $editing->id === $category->id) ? 'bg-light-primary-container' : '' }}">
+                            <td class="px-4 py-3.5 font-label text-label-lg text-light-on-surface">{{ $category->name }}</td>
+                            <td class="px-4 py-3.5 text-center">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md tabular-nums">
+                                    {{ $category->products_count }}
+                                </span>
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-4 py-3.5 text-center">
                                 @if($category->is_active)
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Aktif</span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Aktif</span>
                                 @else
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Nonaktif</span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-center">
-                                <div class="flex items-center justify-center space-x-2 text-xs">
-                                    <a href="{{ route('admin.categories.index', ['edit' => $category->id]) }}" class="font-semibold text-blue-600 hover:underline">Edit</a>
+                            <td class="px-4 py-3.5">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a href="{{ route('admin.categories.index', ['edit' => $category->id]) }}"
+                                       class="px-3 py-1.5 rounded-md border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container font-label text-label-md whitespace-nowrap">
+                                        Ubah
+                                    </a>
 
-                                    <span class="text-gray-300">|</span>
-
-                                    <form action="{{ route('admin.categories.update', $category->id) }}" method="POST" class="inline" onsubmit="return confirm('Ubah status kategori ini?')">
+                                    <form action="{{ route('admin.categories.update', $category->id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Ubah status kategori ini?')">
                                         @csrf
                                         @method('PUT')
                                         <input type="hidden" name="name" value="{{ $category->name }}">
                                         <input type="hidden" name="is_active" value="{{ $category->is_active ? 0 : 1 }}">
-                                        <button type="submit" class="font-semibold {{ $category->is_active ? 'text-red-600' : 'text-emerald-600' }} hover:underline">
+                                        <button type="submit"
+                                                class="px-3 py-1.5 rounded-md border font-label text-label-md whitespace-nowrap {{ $category->is_active ? 'border-light-error text-light-error hover:bg-light-error-container' : 'border-light-primary text-light-primary hover:bg-light-primary-container' }}">
                                             {{ $category->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>
@@ -55,77 +59,72 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-10 text-center text-sm text-gray-500">Belum ada kategori terdaftar.</td>
+                            <td colspan="4" class="px-4 py-10 text-center font-body text-body-md text-light-on-surface-variant">
+                                Belum ada kategori terdaftar.
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
 
-    <!-- Form Tambah / Edit Kategori -->
-    <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-[#7B1F2B] mb-4">
-            {{ $editing ? 'Edit Kategori' : 'Tambah Kategori Baru' }}
-        </h2>
+        <!-- Form Tambah / Edit Kategori -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-4">
+            <h2 class="font-headline text-title-lg text-light-on-surface">
+                {{ $editing ? 'Edit Kategori' : 'Tambah Kategori Baru' }}
+            </h2>
 
-        <form
-            action="{{ $editing ? route('admin.categories.update', $editing->id) : route('admin.categories.store') }}"
-            method="POST"
-            class="space-y-4"
-        >
-            @csrf
-            @if($editing)
-                @method('PUT')
-            @endif
-
-            <div>
-                <label for="name" class="block text-xs font-bold text-gray-700 mb-1">Nama Kategori *</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    maxlength="50"
-                    required
-                    value="{{ old('name', $editing->name ?? '') }}"
-                    placeholder="Contoh: Makanan"
-                    class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none @error('name') border-red-500 @else border-gray-300 @enderror"
-                >
-                @error('name')
-                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <label class="flex items-center cursor-pointer">
-                    <input type="hidden" name="is_active" value="0">
-                    <input
-                        type="checkbox"
-                        name="is_active"
-                        value="1"
-                        {{ old('is_active', $editing->is_active ?? true) ? 'checked' : '' }}
-                        class="rounded text-[#7B1F2B] focus:ring-[#7B1F2B] w-4 h-4"
-                    >
-                    <span class="ml-2 text-xs font-bold text-gray-800">Kategori aktif</span>
-                </label>
-                <p class="text-[11px] text-gray-400 mt-1">Kategori yang masih dipakai produk tidak dapat dinonaktifkan (FR-16).</p>
-            </div>
-
-            <div class="flex items-center space-x-2 pt-2 border-t border-gray-100">
-                <button type="submit" class="px-4 py-2 bg-[#7B1F2B] hover:bg-[#5D1720] text-white text-xs font-semibold rounded-lg shadow transition">
-                    {{ $editing ? 'Simpan Perubahan' : 'Tambah Kategori' }}
-                </button>
+            <form action="{{ $editing ? route('admin.categories.update', $editing->id) : route('admin.categories.store') }}"
+                  method="POST"
+                  class="flex flex-col gap-4">
+                @csrf
                 @if($editing)
-                    <a href="{{ route('admin.categories.index') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition">
-                        Batal
-                    </a>
+                    @method('PUT')
                 @endif
-            </div>
-        </form>
-    </div>
-</div>
 
-<p class="mt-4 text-xs text-gray-500">
-    Kategori awal sistem: Makanan, Minuman, Kerajinan, Pertanian, Lainnya. Kategori tidak dapat dihapus, hanya dinonaktifkan.
-</p>
+                <div class="flex flex-col gap-1.5">
+                    <label for="name" class="font-label text-label-md text-light-on-surface">Nama Kategori *</label>
+                    <input type="text" id="name" name="name" maxlength="50" required
+                           value="{{ old('name', $editing->name ?? '') }}"
+                           placeholder="Contoh: Makanan"
+                           class="w-full rounded-md border bg-light-surface px-3.5 py-2.5 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary {{ $errors->has('name') ? 'border-red-500' : 'border-light-outline-variant' }}">
+                    @error('name')
+                        <p class="font-body text-body-md text-light-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="p-4 bg-light-surface-container-low border border-light-outline-variant rounded-md flex flex-col gap-1">
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="hidden" name="is_active" value="0">
+                        <input type="checkbox" name="is_active" value="1"
+                               {{ old('is_active', $editing->is_active ?? true) ? 'checked' : '' }}
+                               class="rounded text-light-primary focus:ring-light-primary w-4 h-4">
+                        <span class="font-label text-label-lg text-light-on-surface">Kategori aktif</span>
+                    </label>
+                    <p class="font-body text-body-md text-light-on-surface-variant">
+                        Kategori yang masih dipakai produk tidak dapat dinonaktifkan (FR-16).
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 pt-4 border-t border-light-outline-variant">
+                    <button type="submit"
+                            class="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+                        {{ $editing ? 'Simpan Perubahan' : 'Tambah Kategori' }}
+                    </button>
+                    @if($editing)
+                        <a href="{{ route('admin.categories.index') }}"
+                           class="px-5 py-2.5 rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                            Batal
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+    <p class="font-label text-label-md text-light-on-surface-variant">
+        Kategori awal sistem: Makanan, Minuman, Kerajinan, Pertanian, Lainnya.
+        Kategori tidak dapat dihapus, hanya dinonaktifkan.
+    </p>
 @endsection

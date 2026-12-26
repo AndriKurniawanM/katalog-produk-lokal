@@ -17,7 +17,7 @@ class PublicCatalogController extends Controller
         $query = Product::where('status', Product::STATUS_ACTIVE)->with(['category', 'businessGroup']);
 
         if ($request->filled('q')) {
-            $query->where('name', 'like', '%' . $request->q . '%');
+            $query->where('name', 'like', '%'.$request->q.'%');
         }
 
         if ($request->filled('category')) {
@@ -36,14 +36,17 @@ class PublicCatalogController extends Controller
 
         $featuredProducts = Product::where('status', Product::STATUS_ACTIVE)
             ->where('featured', true)
-            ->with('category')
+            ->with(['category', 'businessGroup'])
             ->latest()
             ->take(8)
             ->get();
 
         $categories = Category::where('is_active', true)->orderBy('name')->get();
 
-        return view('catalog.index', compact('products', 'featuredProducts', 'categories'));
+        // Total seluruh produk aktif (tanpa filter) untuk teks "Menampilkan X dari Y produk".
+        $totalActive = Product::where('status', Product::STATUS_ACTIVE)->count();
+
+        return view('catalog.index', compact('products', 'featuredProducts', 'categories', 'totalActive'));
     }
 
     public function show($slug)

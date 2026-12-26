@@ -1,125 +1,164 @@
 @extends('layouts.admin')
 
+@php
+    $isSuperAdmin = Auth::user() && Auth::user()->isSuperAdmin();
+@endphp
+
+@section('title', $isSuperAdmin ? 'Monitoring Program' : 'Ringkasan Kelompok Saya')
+
 @section('content')
-<div class="mb-6">
-    @if(Auth::user() && Auth::user()->isSuperAdmin())
-        <h1 class="text-2xl font-bold text-gray-900">Monitoring Program</h1>
-        <p class="text-xs text-gray-500">Periode default: seluruh waktu • filter periode belum tersedia (v1.4).</p>
-    @else
-        <h1 class="text-2xl font-bold text-gray-900">Ringkasan Kelompok Saya</h1>
-        <p class="text-xs text-gray-500">Statistik produk hanya untuk kelompok usaha operator.</p>
-    @endif
-</div>
+    <p class="font-body text-body-md text-light-on-surface-variant -mt-2">
+        @if($isSuperAdmin)
+            Periode default: seluruh waktu &bull; filter periode belum tersedia (v1.4).
+        @else
+            Statistik produk hanya untuk kelompok usaha operator.
+        @endif
+    </p>
 
-<!-- Statistik Cards -->
-<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
-    @if(Auth::user() && Auth::user()->isSuperAdmin())
-        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Kelompok Usaha</div>
-            <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['business_groups'] ?? 0 }}</div>
-        </div>
-    @endif
-
-    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Total Produk</div>
-        <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['total_products'] ?? 0 }}</div>
-    </div>
-
-    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Aktif</div>
-        <div class="text-2xl font-bold text-green-700 mt-1">{{ $stats['active_products'] ?? 0 }}</div>
-        <div class="text-[11px] text-gray-400 mt-1">Tampil di katalog publik</div>
-    </div>
-
-    <div class="bg-white border border-amber-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Draft</div>
-        <div class="text-2xl font-bold text-amber-600 mt-1">{{ $stats['draft_products'] ?? 0 }}</div>
-        <div class="text-[11px] text-gray-400 mt-1">Belum dipublikasikan</div>
-    </div>
-
-    <div class="bg-white border border-red-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Arsip</div>
-        <div class="text-2xl font-bold text-red-700 mt-1">{{ $stats['archived_products'] ?? 0 }}</div>
-        <div class="text-[11px] text-gray-400 mt-1">Disembunyikan, riwayat tetap ada</div>
-    </div>
-
-    @if(Auth::user() && Auth::user()->isSuperAdmin())
-        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Operator</div>
-            <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ $stats['operators'] ?? 0 }}</div>
-        </div>
-        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Interaksi</div>
-            <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ number_format($stats['interactions'] ?? 0, 0, ',', '.') }}</div>
-        </div>
-    @endif
-
-    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Tampilan</div>
-        <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ number_format($stats['views'] ?? 0, 0, ',', '.') }}</div>
-    </div>
-
-    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Klik WhatsApp</div>
-        <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ number_format($stats['wa_clicks'] ?? 0, 0, ',', '.') }}</div>
-    </div>
-
-    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-        <div class="text-xs text-gray-500 font-medium">Klik Shopee</div>
-        <div class="text-2xl font-bold text-[#7B1F2B] mt-1">{{ number_format($stats['shopee_clicks'] ?? 0, 0, ',', '.') }}</div>
-    </div>
-</div>
-
-@if(Auth::user() && Auth::user()->isSuperAdmin())
-    <!-- Diagram Komposisi & Produk Tertinggi (Gambar 15.6) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-            <h3 class="font-bold text-base text-[#7B1F2B] mb-4">Komposisi Interaksi</h3>
-            <div class="space-y-4 text-xs">
-                <div>
-                    <div class="flex justify-between mb-1 font-semibold text-gray-700">
-                        <span>Tampilan</span>
-                        <span>{{ $stats['views'] ?? 0 }} • {{ $percentages['views'] ?? '0' }}%</span>
-                    </div>
-                    <div class="w-full bg-gray-100 rounded-full h-2">
-                        <div class="bg-teal-700 h-2 rounded-full" style="width: {{ $percentages['views'] ?? 0 }}%"></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="flex justify-between mb-1 font-semibold text-gray-700">
-                        <span>Klik WhatsApp</span>
-                        <span>{{ $stats['wa_clicks'] ?? 0 }} • {{ $percentages['wa'] ?? '0' }}%</span>
-                    </div>
-                    <div class="w-full bg-gray-100 rounded-full h-2">
-                        <div class="bg-[#7B1F2B] h-2 rounded-full" style="width: {{ $percentages['wa'] ?? 0 }}%"></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="flex justify-between mb-1 font-semibold text-gray-700">
-                        <span>Klik Shopee</span>
-                        <span>{{ $stats['shopee_clicks'] ?? 0 }} • {{ $percentages['shopee'] ?? '0' }}%</span>
-                    </div>
-                    <div class="w-full bg-gray-100 rounded-full h-2">
-                        <div class="bg-amber-600 h-2 rounded-full" style="width: {{ $percentages['shopee'] ?? 0 }}%"></div>
-                    </div>
-                </div>
+    <!-- Kartu Metrik Utama -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch" aria-label="Ringkasan Metrik Utama">
+        <article class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-3">
+            <header class="flex items-center justify-between gap-3">
+                <h2 class="font-label text-label-md text-light-on-surface-variant">Total Produk</h2>
+                <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">inventory_2</span>
+            </header>
+            <div>
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">{{ $stats['total_products'] ?? 0 }}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                    {{ $stats['active_products'] ?? 0 }} aktif &middot; {{ $stats['draft_products'] ?? 0 }} Draft &middot; {{ $stats['archived_products'] ?? 0 }} Arsip
+                </p>
             </div>
-        </div>
+        </article>
 
-        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-            <h3 class="font-bold text-base text-[#7B1F2B] mb-4">Produk Interaksi Tertinggi</h3>
-            <div class="space-y-3 text-sm">
-                @forelse($topProducts ?? [] as $tp)
-                    <div class="flex justify-between border-b border-gray-100 pb-2">
-                        <span class="font-medium text-gray-800">{{ $tp->name }}</span>
-                        <span class="text-xs text-gray-500 font-semibold">{{ ($tp->views_count ?? 0) + ($tp->purchase_clicks_count ?? 0) }} event</span>
+        <article class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-3">
+            <header class="flex items-center justify-between gap-3">
+                <h2 class="font-label text-label-md text-light-on-surface-variant">Total Dilihat (Views)</h2>
+                <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">visibility</span>
+            </header>
+            <div>
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">{{ number_format($stats['views'] ?? 0, 0, ',', '.') }}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Tampilan halaman detail produk</p>
+            </div>
+        </article>
+
+        <article class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-3">
+            <header class="flex items-center justify-between gap-3">
+                <h2 class="font-label text-label-md text-light-on-surface-variant">Total Klik Pembelian</h2>
+                <span class="material-symbols-outlined text-light-secondary text-headline-sm" aria-hidden="true">ads_click</span>
+            </header>
+            <div>
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">{{ number_format(($stats['wa_clicks'] ?? 0) + ($stats['shopee_clicks'] ?? 0), 0, ',', '.') }}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                    WhatsApp {{ number_format($stats['wa_clicks'] ?? 0, 0, ',', '.') }} &middot; Shopee {{ number_format($stats['shopee_clicks'] ?? 0, 0, ',', '.') }}
+                </p>
+            </div>
+        </article>
+
+        @if($isSuperAdmin)
+            <article class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-3">
+                <header class="flex items-center justify-between gap-3">
+                    <h2 class="font-label text-label-md text-light-on-surface-variant">Kelompok Usaha</h2>
+                    <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">diversity_3</span>
+                </header>
+                <div>
+                    <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">{{ $stats['business_groups'] ?? 0 }}</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Kelompok usaha terdaftar</p>
+                </div>
+            </article>
+
+            <article class="bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-3">
+                <header class="flex items-center justify-between gap-3">
+                    <h2 class="font-label text-label-md text-light-on-surface-variant">Operator</h2>
+                    <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">manage_accounts</span>
+                </header>
+                <div>
+                    <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">{{ $stats['operators'] ?? 0 }}</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Akun operator lokal</p>
+                </div>
+            </article>
+        @endif
+    </section>
+
+    @php
+        $composition = [
+            ['label' => 'Tampilan', 'value' => $stats['views'] ?? 0, 'pct' => $percentages['views'] ?? 0, 'bar' => 'bg-light-primary'],
+            ['label' => 'Klik WhatsApp', 'value' => $stats['wa_clicks'] ?? 0, 'pct' => $percentages['wa'] ?? 0, 'bar' => 'bg-light-secondary'],
+            ['label' => 'Klik Shopee', 'value' => $stats['shopee_clicks'] ?? 0, 'pct' => $percentages['shopee'] ?? 0, 'bar' => 'bg-accent'],
+        ];
+    @endphp
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Diagram Komposisi Interaksi -->
+        <article class="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-5">
+            <header class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                    <h2 class="font-headline text-title-lg text-light-on-surface">Komposisi Interaksi</h2>
+                    <p class="font-body text-body-md text-light-on-surface-variant">
+                        Seluruh waktu &middot; total {{ number_format($stats['interactions'] ?? 0, 0, ',', '.') }} interaksi
+                    </p>
+                </div>
+                <div class="flex items-center gap-4">
+                    @foreach($composition as $item)
+                        <span class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface">
+                            <span class="w-3 h-3 rounded-sm {{ $item['bar'] }} inline-block"></span>
+                            <span>{{ $item['label'] }}</span>
+                        </span>
+                    @endforeach
+                </div>
+            </header>
+
+            <div class="flex-1 flex items-end justify-around gap-4 pt-4 min-h-[220px] border-b border-light-outline-variant pb-3">
+                @foreach($composition as $item)
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div class="w-full flex items-end justify-center gap-1.5 h-44">
+                            <div class="w-10 max-w-full {{ $item['bar'] }} rounded-t-sm"
+                                 style="height: {{ max((float) $item['pct'], 2) }}%"
+                                 title="{{ $item['label'] }}: {{ $item['value'] }} ({{ $item['pct'] }}%)"></div>
+                        </div>
+                        <span class="font-label text-label-sm text-light-on-surface-variant">{{ $item['label'] }}</span>
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap">
+                            {{ number_format((float) $item['value'], 0, ',', '.') }} &middot; {{ $item['pct'] }}%
+                        </span>
                     </div>
+                @endforeach
+            </div>
+        </article>
+
+        <!-- Daftar Produk Interaksi Tertinggi -->
+        <article class="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col gap-4">
+            <header class="flex items-center justify-between gap-2">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Produk Interaksi Tertinggi</h2>
+            </header>
+
+            <ol class="flex flex-col divide-y divide-light-outline-variant">
+                @forelse($topProducts ?? [] as $topProduct)
+                    <li class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-6 h-6 rounded-full {{ $loop->first ? 'bg-light-primary text-light-on-primary' : 'bg-light-surface-container-high text-light-on-surface' }} font-label text-label-sm flex items-center justify-center shrink-0 tabular-nums">
+                                {{ $loop->iteration }}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-label text-label-lg text-light-on-surface truncate">{{ $topProduct->name }}</p>
+                                <p class="font-body text-body-md text-light-on-surface-variant">
+                                    {{ number_format($topProduct->views_count ?? 0, 0, ',', '.') }} dilihat &middot;
+                                    {{ number_format($topProduct->purchase_clicks_count ?? 0, 0, ',', '.') }} klik
+                                </p>
+                            </div>
+                        </div>
+                        <span class="font-label text-label-md text-light-primary tabular-nums shrink-0">
+                            {{ number_format(($topProduct->views_count ?? 0) + ($topProduct->purchase_clicks_count ?? 0), 0, ',', '.') }} event
+                        </span>
+                    </li>
                 @empty
-                    <p class="text-xs text-gray-400">Belum ada data interaksi tercatat.</p>
+                    <li class="py-6 text-center font-body text-body-md text-light-on-surface-variant">
+                        Belum ada data interaksi tercatat.
+                    </li>
                 @endforelse
-            </div>
-            <p class="text-xs text-gray-400 mt-4">Interaksi = view + WA + Shopee</p>
-        </div>
-    </div>
-@endif
+            </ol>
+
+            <p class="font-label text-label-md text-light-on-surface-variant">Interaksi = view + WA + Shopee</p>
+        </article>
+    </section>
+
 @endsection

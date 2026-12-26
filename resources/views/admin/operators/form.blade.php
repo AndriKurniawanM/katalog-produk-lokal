@@ -1,20 +1,30 @@
 @extends('layouts.admin')
 
-@section('content')
-<div class="mb-6">
-    <a href="{{ route('admin.operators.index') }}" class="text-xs font-semibold text-[#7B1F2B] hover:underline">&larr; Kembali ke Daftar Operator</a>
-    <h1 class="text-2xl font-bold text-[#7B1F2B] mt-2">{{ isset($operator) ? 'Edit Operator' : 'Tambah Operator' }}</h1>
-    <p class="text-xs text-gray-500">
-        Akun operator selalu ber-role <span class="font-semibold text-[#7B1F2B]">operator</span> dan wajib terhubung ke satu kelompok usaha.
-    </p>
-</div>
+@section('title', isset($operator) ? 'Edit Operator' : 'Tambah Operator')
 
-<div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 max-w-3xl shadow-sm">
-    <form
-        action="{{ isset($operator) ? route('admin.operators.update', $operator->id) : route('admin.operators.store') }}"
-        method="POST"
-        class="space-y-6"
-    >
+@section('back')
+    <a href="{{ route('admin.operators.index') }}"
+       class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span class="hidden sm:inline">Kembali ke Daftar Operator</span>
+    </a>
+@endsection
+
+@section('content')
+    @php
+        $inputBase = 'w-full rounded-md border bg-light-surface px-3.5 py-2.5 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary';
+        $borderIdle = 'border-light-outline-variant';
+        $borderError = 'border-red-500';
+    @endphp
+
+    <p class="font-body text-body-md text-light-on-surface-variant -mt-2">
+        Akun operator selalu ber-role <span class="font-label text-label-md text-light-primary">operator</span>
+        dan wajib terhubung ke satu kelompok usaha.
+    </p>
+
+    <form action="{{ isset($operator) ? route('admin.operators.update', $operator->id) : route('admin.operators.store') }}"
+          method="POST"
+          class="bg-light-surface border border-light-outline-variant rounded-lg p-6 sm:p-8 shadow-sm flex flex-col gap-6">
         @csrf
         @if(isset($operator))
             @method('PUT')
@@ -22,83 +32,64 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Nama -->
-            <div>
-                <label for="name" class="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap *</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value="{{ old('name', $operator->name ?? '') }}"
-                    placeholder="Siti Aminah"
-                    class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none @error('name') border-red-500 @else border-gray-300 @enderror"
-                >
+            <div class="flex flex-col gap-1.5">
+                <label for="name" class="font-label text-label-md text-light-on-surface">Nama Lengkap *</label>
+                <input type="text" id="name" name="name"
+                       value="{{ old('name', $operator->name ?? '') }}"
+                       placeholder="Siti Aminah"
+                       class="{{ $inputBase }} {{ $errors->has('name') ? $borderError : $borderIdle }}">
                 @error('name')
-                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    <p class="font-body text-body-md text-light-error">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Email -->
-            <div>
-                <label for="email" class="block text-xs font-bold text-gray-700 mb-1">Email *</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="{{ old('email', $operator->email ?? '') }}"
-                    placeholder="operator@kataloglokal.id"
-                    autocomplete="off"
-                    class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none @error('email') border-red-500 @else border-gray-300 @enderror"
-                >
-                <p class="text-[11px] text-gray-400 mt-1">Digunakan untuk login dan harus unik.</p>
+            <div class="flex flex-col gap-1.5">
+                <label for="email" class="font-label text-label-md text-light-on-surface">Email *</label>
+                <input type="email" id="email" name="email"
+                       value="{{ old('email', $operator->email ?? '') }}"
+                       placeholder="operator@desa.id"
+                       autocomplete="off"
+                       class="{{ $inputBase }} {{ $errors->has('email') ? $borderError : $borderIdle }}">
+                <p class="font-body text-body-md text-light-on-surface-variant">Digunakan untuk login dan harus unik.</p>
                 @error('email')
-                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    <p class="font-body text-body-md text-light-error">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Password -->
-            <div>
-                <label for="password" class="block text-xs font-bold text-gray-700 mb-1">
+            <div class="flex flex-col gap-1.5">
+                <label for="password" class="font-label text-label-md text-light-on-surface">
                     Password {{ isset($operator) ? '(opsional saat edit)' : '*' }}
                 </label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="{{ isset($operator) ? 'Kosongkan bila tidak diubah' : 'Minimal 8 karakter' }}"
-                    autocomplete="new-password"
-                    class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none @error('password') border-red-500 @else border-gray-300 @enderror"
-                >
+                <input type="password" id="password" name="password"
+                       placeholder="{{ isset($operator) ? 'Kosongkan bila tidak diubah' : 'Minimal 8 karakter' }}"
+                       autocomplete="new-password"
+                       class="{{ $inputBase }} {{ $errors->has('password') ? $borderError : $borderIdle }}">
                 @if(isset($operator))
-                    <p class="text-[11px] text-gray-400 mt-1">Biarkan kosong agar password lama tetap dipakai.</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Biarkan kosong agar password lama tetap dipakai.</p>
                 @endif
                 @error('password')
-                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    <p class="font-body text-body-md text-light-error">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Konfirmasi Password -->
-            <div>
-                <label for="password_confirmation" class="block text-xs font-bold text-gray-700 mb-1">
+            <div class="flex flex-col gap-1.5">
+                <label for="password_confirmation" class="font-label text-label-md text-light-on-surface">
                     Konfirmasi Password {{ isset($operator) ? '(opsional saat edit)' : '*' }}
                 </label>
-                <input
-                    type="password"
-                    id="password_confirmation"
-                    name="password_confirmation"
-                    placeholder="Ulangi password"
-                    autocomplete="new-password"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none"
-                >
+                <input type="password" id="password_confirmation" name="password_confirmation"
+                       placeholder="Ulangi password"
+                       autocomplete="new-password"
+                       class="{{ $inputBase }} {{ $borderIdle }}">
             </div>
 
             <!-- Kelompok Usaha -->
-            <div class="md:col-span-2">
-                <label for="business_group_id" class="block text-xs font-bold text-gray-700 mb-1">Kelompok Usaha *</label>
-                <select
-                    id="business_group_id"
-                    name="business_group_id"
-                    class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#7B1F2B] focus:outline-none bg-white @error('business_group_id') border-red-500 @else border-gray-300 @enderror"
-                >
+            <div class="md:col-span-2 flex flex-col gap-1.5">
+                <label for="business_group_id" class="font-label text-label-md text-light-on-surface">Kelompok Usaha *</label>
+                <select id="business_group_id" name="business_group_id"
+                        class="{{ $inputBase }} {{ $errors->has('business_group_id') ? $borderError : $borderIdle }}">
                     <option value="">Pilih Kelompok Usaha...</option>
                     @foreach($businessGroups as $group)
                         <option value="{{ $group->id }}" {{ (string) old('business_group_id', $operator->business_group_id ?? '') === (string) $group->id ? 'selected' : '' }}>
@@ -106,36 +97,38 @@
                         </option>
                     @endforeach
                 </select>
-                <p class="text-[11px] text-gray-400 mt-1">Operator hanya dapat mengelola produk milik kelompok usaha ini (BR-04).</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                    Operator hanya dapat mengelola produk milik kelompok usaha ini (BR-04).
+                </p>
                 @error('business_group_id')
-                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    <p class="font-body text-body-md text-light-error">{{ $message }}</p>
                 @enderror
             </div>
         </div>
 
         @if(isset($operator))
-            <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <span class="text-[11px] text-gray-600">
-                    Status akun saat ini:
-                    @if($operator->is_active)
-                        <span class="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-1 rounded uppercase">Aktif</span>
-                    @else
-                        <span class="text-[10px] bg-gray-200 text-gray-700 font-bold px-2 py-1 rounded uppercase">Nonaktif</span>
-                    @endif
-                    &mdash; ubah status melalui tombol di halaman daftar operator.
-                </span>
+            <div class="p-4 bg-light-surface-container-low border border-light-outline-variant rounded-md flex flex-wrap items-center gap-2">
+                <span class="font-body text-body-md text-light-on-surface-variant">Status akun saat ini:</span>
+                @if($operator->is_active)
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Aktif</span>
+                @else
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Nonaktif</span>
+                @endif
+                <span class="font-body text-body-md text-light-on-surface-variant">&mdash; ubah status melalui tombol di halaman daftar operator.</span>
             </div>
         @endif
 
         <!-- Tombol Aksi -->
-        <div class="flex items-center justify-end space-x-3 pt-6 border-t border-gray-100">
-            <a href="{{ route('admin.operators.index') }}" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-lg transition">
+        <div class="border-t border-light-outline-variant pt-6 flex items-center justify-end gap-3">
+            <a href="{{ route('admin.operators.index') }}"
+               class="px-5 py-2.5 rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
                 Batal
             </a>
-            <button type="submit" class="px-6 py-2.5 bg-[#7B1F2B] hover:bg-[#5D1720] text-white font-semibold text-xs rounded-lg shadow transition">
+            <button type="submit"
+                    class="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
                 {{ isset($operator) ? 'Simpan Perubahan' : 'Simpan Operator' }}
             </button>
         </div>
     </form>
-</div>
 @endsection
+

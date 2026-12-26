@@ -58,9 +58,15 @@ class ProductController extends Controller
             $query->where('status', $statusFilter);
         }
 
+        // Pencarian nama produk dari toolbar daftar produk (?q=...).
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where('name', 'like', '%'.$search.'%');
+        }
+
         $products = $query->latest()->get();
 
-        return view('admin.products.index', compact('products', 'statusFilter', 'statusCounts'));
+        return view('admin.products.index', compact('products', 'statusFilter', 'statusCounts', 'search'));
     }
 
     public function create()

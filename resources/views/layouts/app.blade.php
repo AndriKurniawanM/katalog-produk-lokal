@@ -1,58 +1,59 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Katalog Lokal' }} - Direktori Produk UMKM</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        maroon: {
-                            DEFAULT: '#7B1F2B',
-                            dark: '#5D1720',
-                            light: '#972937',
-                            bg: '#FCF8F8'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <title>@yield('title', 'Katalog Digital Produk Lokal') — Katalog Digital Produk Lokal</title>
+    @include('layouts.partials.design-head')
 </head>
-<body class="bg-gray-50 text-gray-800 flex flex-col min-h-screen">
+<body class="bg-light-background text-light-on-background font-body min-h-screen flex flex-col">
+
     <!-- Header Publik -->
-    <header class="bg-[#7B1F2B] text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <a href="{{ url('/') }}" class="text-xl font-bold tracking-wider uppercase hover:opacity-90 transition">
-                    KATALOG LOKAL
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="{{ route('catalog.index') }}" class="flex items-center gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-md">
+                <span class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+                </span>
+                <span class="flex flex-col">
+                    <span class="font-headline text-title-md text-light-on-surface leading-tight">Katalog Digital Produk Lokal</span>
+                    <span class="font-label text-label-sm text-light-on-surface-variant">Produk Unggulan UMKM Desa</span>
+                </span>
+            </a>
+
+            <nav class="flex items-center gap-2 sm:gap-6">
+                <a href="{{ route('catalog.index') }}"
+                   class="hidden sm:inline font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+                    Katalog
                 </a>
-            </div>
-            <nav class="flex items-center space-x-6 text-sm font-medium">
-                <a href="{{ url('/') }}" class="hover:text-red-200 transition">Beranda</a>
-                <a href="{{ route('catalog.index') }}" class="hover:text-red-200 transition">Produk</a>
-                <a href="{{ url('/tentang') }}" class="hover:text-red-200 transition">Tentang</a>
+                <a href="{{ route('about') }}"
+                   class="hidden sm:inline font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+                    Tentang Desa
+                </a>
                 @auth
-                    <a href="{{ route('admin.dashboard') }}" class="bg-white/10 px-3 py-1.5 rounded hover:bg-white/20 transition">Panel Admin</a>
+                    <a href="{{ route('admin.dashboard') }}"
+                       class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+                        <span class="hidden sm:inline">Panel Admin</span>
+                    </a>
                 @else
-                    <a href="{{ route('login') }}" class="bg-white/10 px-3 py-1.5 rounded hover:bg-white/20 transition">Login Admin</a>
+                    <a href="{{ route('login') }}"
+                       class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+                        <span class="hidden sm:inline">Login Admin</span>
+                    </a>
                 @endauth
             </nav>
         </div>
     </header>
 
     <!-- Konten Utama -->
-    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-8">
         @if(session('success'))
-            <div class="mb-6 p-4 bg-green-50 border-l-4 border-green-600 text-green-800 rounded">
+            <div class="p-4 bg-success-container text-on-success-container border border-success rounded-md font-body text-body-md">
                 {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
-            <div class="mb-6 p-4 bg-red-50 border-l-4 border-[#7B1F2B] text-[#7B1F2B] rounded">
+            <div class="p-4 bg-light-error-container text-light-on-error-container border border-light-error rounded-md font-body text-body-md">
                 {{ session('error') }}
             </div>
         @endif
@@ -61,8 +62,17 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 py-6 text-center text-sm text-gray-500">
-        <p>&copy; {{ date('Y') }} Katalog Lokal. Seluruh hak cipta dilindungi.</p>
+    <footer class="bg-light-surface-container-low border-t border-light-outline-variant mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="font-body text-body-md text-light-on-surface-variant text-center sm:text-left">
+                &copy; {{ date('Y') }} Katalog Digital Produk Lokal &middot; Pemerintah Desa
+            </p>
+            @auth
+                <a href="{{ route('admin.dashboard') }}" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Panel Admin</a>
+            @else
+                <a href="{{ route('login') }}" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Login Admin</a>
+            @endauth
+        </div>
     </footer>
 </body>
 </html>
