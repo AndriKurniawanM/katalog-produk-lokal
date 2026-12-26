@@ -12,7 +12,7 @@
 </div>
 
 <!-- Statistik Cards -->
-<div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
+<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
     @if(Auth::user() && Auth::user()->isSuperAdmin())
         <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
             <div class="text-xs text-gray-500 font-medium">Kelompok Usaha</div>

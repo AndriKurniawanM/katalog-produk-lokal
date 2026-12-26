@@ -455,7 +455,7 @@ Pemulihan diarahkan ke **Draft**, bukan langsung **Aktif**, agar aturan publikas
 | `routes/web.php` | Diubah | Route `POST admin/products/{product}/draft` → `admin.products.draft` |
 | `resources/views/admin/products/index.blade.php` | Diubah | Tab filter status + jumlah, badge status bertitik warna + keterangan, tombol **Pulihkan ke Draft** pada produk arsip, empty state per filter |
 | `resources/views/admin/products/form.blade.php` | Diubah | Kartu pilihan status berwarna + penjelasan + sinkronisasi sorotan via JS |
-| `resources/views/admin/dashboard.blade.php` | Diubah | Kartu **Aktif** (hijau), **Draft** (kuning), **Arsip** (merah) untuk semua peran |
+| `resources/views/admin/dashboard.blade.php` | Diubah | Kartu **Aktif** (hijau), **Draft** (kuning), **Arsip** (merah) untuk semua peran; grid kartu disesuaikan menjadi 2 → 4 → 5 kolom karena jumlah kartu bertambah |
 | `tests/Feature/ProductStatusTest.php` | Baru | 8 test (§10.3) |
 
 ### 10.3 Test baru dan hasilnya
