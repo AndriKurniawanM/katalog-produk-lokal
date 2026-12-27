@@ -78,7 +78,12 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    /*
+     * Locale dikunci ke Bahasa Indonesia agar seluruh teks antarmuka, pesan
+     * validasi, dan email notifikasi selalu berbahasa Indonesia meskipun
+     * APP_LOCALE pada berkas .env bernilai "en".
+     */
+    'locale' => 'id',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

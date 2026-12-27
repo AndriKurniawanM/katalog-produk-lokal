@@ -21,6 +21,17 @@
 
         <!-- Kartu Login -->
         <section class="bg-light-surface border border-light-outline-variant rounded-lg p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+            @if (session('status'))
+                <div id="login-status-alert" role="status"
+                     class="bg-success-container border border-success rounded-md p-4 flex items-start gap-3">
+                    <span class="material-symbols-outlined text-on-success-container text-title-lg shrink-0" aria-hidden="true">check_circle</span>
+                    <div class="flex flex-col gap-0.5">
+                        <p class="font-label text-label-lg text-on-success-container">Berhasil</p>
+                        <p class="font-body text-body-md text-on-success-container">{{ session('status') }}</p>
+                    </div>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div id="login-error-alert" role="alert"
                      class="bg-light-error-container border border-light-error rounded-md p-4 flex items-start gap-3">
